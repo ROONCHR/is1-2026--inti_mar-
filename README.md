@@ -13,6 +13,7 @@ Equipo <INTIMAR>, Ingeniería de Software I (IS1-2026), UNJBG.
 
 ## Integrantes
 - Ronald Choquehuanca Rafael
-- Oscar Alejandro Ticona Fernandez
+- Danny Yair Luque Pari
 - Stip Leonel Yordy Corimaya Chura
 - Luciano Fabricio Velez Miranda
+- Oscar Alejandro Ticona Fernandez
