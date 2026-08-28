@@ -41,7 +41,7 @@ Pendiente hasta la semana 2.
 
 ## Integrantes
 
-* Ronald Choquehuanca Rafael — Código: `[CÓDIGO]` — Rol: 
+* Ronald Choquehuanca Rafael — Código: `2024-119019` — Rol: Administración del repositorio
 * Danny Yair Luque Pari — Código: `[CÓDIGO]` — Rol: 
 * Stip Leonel Yordy Corimaya Chura — Código: `2024-119032` — Rol: Coordinación
 * Luciano Fabricio Velez Miranda — Código: `2024-119025` — Rol: 
