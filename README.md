@@ -44,5 +44,5 @@ Pendiente hasta la semana 2.
 * Ronald Choquehuanca Rafael — Código: `[CÓDIGO]` — Rol: 
 * Danny Yair Luque Pari — Código: `[CÓDIGO]` — Rol: 
 * Stip Leonel Yordy Corimaya Chura — Código: `2024-119032` — Rol: Coordinación
-* Luciano Fabricio Velez Miranda — Código: `2024-119025` — Rol: 
+* Luciano Fabricio Velez Miranda — Código: `2024-119025` — Rol: Custodia del contrato OpenAPI
 * Oscar Alejandro Ticona Fernandez — Código: `[CÓDIGO]` — Rol: 
