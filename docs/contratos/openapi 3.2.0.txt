@@ -4,8 +4,8 @@ info:
   title: INTI MAR API
   version: 1.0.0
   description: >
-    API del sistema INTI MAR para la gestión de pedidos, mesas,
-    inventario, pagos y ventas de una restaurante cevichería.
+    API del sistema INTI MAR para la gestión de pedidos de mesa y
+    pedidos por delivery de una restaurante cevichería.
 
 paths:
 
@@ -13,10 +13,13 @@ paths:
     post:
       summary: Registrar un pedido
       description: >
-        Registra un nuevo pedido realizado por un cliente en el restaurante.
-        Valida la disponibilidad de los productos e ingredientes,
-        calcula el total y registra el pedido para su posterior atención,
-        preparación y pago.
+        Registra un pedido realizado en el restaurante. El pedido puede
+        corresponder a una atención en mesa o a un pedido por delivery.
+
+        Los pedidos de mesa deben indicar la mesa correspondiente.
+        Los pedidos por delivery deben estar asociados a un cliente
+        registrado y contener una dirección de entrega.
+
       operationId: crearPedido
 
       requestBody:
@@ -27,6 +30,7 @@ paths:
               $ref: '#/components/schemas/PedidoRequest'
 
       responses:
+
         '201':
           description: Pedido registrado exitosamente
           content:
@@ -41,15 +45,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-        '409':
-          description: No es posible registrar el pedido por falta de disponibilidad
+        '401':
+          description: Cliente no autenticado para realizar un pedido delivery
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-        '503':
-          description: Servicio de persistencia no disponible
+        '404':
+          description: Cliente, mesa o producto no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '409':
+          description: Pedido no válido según el estado de la mesa o disponibilidad de productos
           content:
             application/json:
               schema:
@@ -65,39 +76,39 @@ components:
       required:
         - tipo_pedido
         - items
+
       properties:
 
         tipo_pedido:
           type: string
           enum:
-            - SALON
+            - MESA
             - DELIVERY
-            - PARA_LLEVAR
-          example: SALON
-          description: >
-            Modalidad mediante la cual se realiza el pedido.
+          example: MESA
+          description: Tipo de pedido que se desea registrar.
 
         mesa_id:
           type: integer
           example: 5
           description: >
-            Identificador de la mesa cuando el pedido corresponde
-            a una atención en salón.
+            Identificador de la mesa. Obligatorio cuando
+            tipo_pedido es MESA.
 
         cliente_id:
           type: integer
           example: 42
           description: >
-            Identificador del cliente cuando se encuentra registrado.
+            Identificador del cliente registrado. Obligatorio cuando
+            tipo_pedido es DELIVERY.
+
+        direccion_delivery:
+          $ref: '#/components/schemas/DireccionDelivery'
 
         items:
           type: array
           minItems: 1
           items:
             $ref: '#/components/schemas/ItemPedido'
-
-        direccion_delivery:
-          $ref: '#/components/schemas/DireccionDelivery'
 
 
     ItemPedido:
@@ -131,12 +142,12 @@ components:
         direccion:
           type: string
           example: "Av. Bolognesi 123"
-          description: Dirección donde se entregará el pedido.
+          description: Dirección de entrega.
 
         referencia:
           type: string
           example: "Frente a la plaza"
-          description: Referencia adicional para la entrega.
+          description: Referencia adicional para ubicar la dirección.
 
         ciudad:
           type: string
@@ -150,7 +161,13 @@ components:
         pedido_id:
           type: integer
           example: 9981
-          description: Identificador único del pedido.
+
+        tipo_pedido:
+          type: string
+          enum:
+            - MESA
+            - DELIVERY
+          example: MESA
 
         estado:
           type: string
@@ -162,17 +179,13 @@ components:
             - CANCELADO
           example: REGISTRADO
 
-        tipo_pedido:
-          type: string
-          enum:
-            - SALON
-            - DELIVERY
-            - PARA_LLEVAR
-          example: SALON
-
         mesa_id:
           type: integer
           example: 5
+
+        cliente_id:
+          type: integer
+          example: 42
 
         fecha:
           type: string
@@ -191,11 +204,11 @@ components:
 
         codigo:
           type: string
-          example: "PRODUCTO_NO_DISPONIBLE"
+          example: "CLIENTE_NO_REGISTRADO"
 
         mensaje:
           type: string
-          example: "El producto 101 no se encuentra disponible."
+          example: "El cliente debe estar registrado para realizar un pedido delivery."
 
         timestamp:
           type: string
