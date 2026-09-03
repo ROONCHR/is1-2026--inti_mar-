@@ -1,24 +1,28 @@
-openapi: "3.2.0"
+openapi: 3.2.0
 
 info:
-  title: INTI MAR API
+  title: API Sistema de Pedidos Cevichería INTIMAR
   version: 1.0.0
-  description: >
-    API del sistema INTI MAR para la gestión de pedidos de mesa y
-    pedidos por delivery de una restaurante cevichería.
+  description: |
+    API REST para la gestión de comandas presenciales y pedidos virtuales.
+    Permite registrar pedidos, consultar platos, validar stock,
+    actualizar el stock, procesar pagos simulados
+    y enviar la comanda a cocina.
+
+servers:
+  - url: http://localhost:8080/api
+    description: Servidor local
 
 paths:
 
   /pedidos:
     post:
-      summary: Registrar un pedido
-      description: >
-        Registra un pedido realizado en el restaurante. El pedido puede
-        corresponder a una atención en mesa o a un pedido por delivery.
-
-        Los pedidos de mesa deben indicar la mesa correspondiente.
-        Los pedidos por delivery deben estar asociados a un cliente
-        registrado y contener una dirección de entrega.
+      summary: Crear y confirmar pedido
+      description: |
+        Registra un pedido presencial o virtual.
+        Valida el stock disponible (RF-007.3),
+        procesa el pago simulado (RF-005.1)
+        y notifica a cocina mediante WebSockets (RF-006.1).
 
       operationId: crearPedido
 
@@ -29,38 +33,125 @@ paths:
             schema:
               $ref: '#/components/schemas/PedidoRequest'
 
+            example:
+              canal_origen: VIRTUAL_DELIVERY
+              cliente_telefono: "952123456"
+              direccion_entrega: "Av. Bolognesi 456, Tacna"
+              metodo_pago: YAPE_SIMULADO
+              items:
+                - plato_id: 12
+                  cantidad: 2
+                - plato_id: 15
+                  cantidad: 1
+
       responses:
 
         '201':
-          description: Pedido registrado exitosamente
+          description: Pedido creado y enviado a cocina con éxito.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/PedidoResponse'
 
         '400':
-          description: Datos de entrada inválidos
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-
-        '401':
-          description: Cliente no autenticado para realizar un pedido delivery
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-
-        '404':
-          description: Cliente, mesa o producto no encontrado
+          description: Datos inválidos o información obligatoria faltante.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
         '409':
-          description: Pedido no válido según el estado de la mesa o disponibilidad de productos
+          description: Uno o más platos se encuentran agotados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+
+  /platos/{id}:
+    get:
+      summary: Consultar plato por ID
+      description: |
+        Consulta un plato mediante su identificador.
+        Permite obtener el precio, estado del stock
+        y cantidad disponible antes de registrar un pedido.
+
+      operationId: obtenerPlato
+
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador del plato.
+          schema:
+            type: integer
+            minimum: 1
+          example: 12
+
+      responses:
+
+        '200':
+          description: Plato encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plato'
+
+        '404':
+          description: Plato no encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+
+    put:
+      summary: Actualizar stock del plato
+      description: |
+        Actualiza la cantidad disponible y el estado del stock
+        de un plato después de procesar un pedido.
+
+      operationId: actualizarStock
+
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador del plato.
+          schema:
+            type: integer
+            minimum: 1
+          example: 12
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarStockRequest'
+
+            example:
+              nueva_cantidad: 8
+              estado: DISPONIBLE
+
+      responses:
+
+        '200':
+          description: Stock actualizado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plato'
+
+        '400':
+          description: Datos de stock inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '404':
+          description: Plato no encontrado.
           content:
             application/json:
               schema:
@@ -74,39 +165,61 @@ components:
     PedidoRequest:
       type: object
       required:
-        - tipo_pedido
+        - canal_origen
         - items
+        - metodo_pago
 
       properties:
 
-        tipo_pedido:
+        canal_origen:
           type: string
+          description: Canal mediante el cual se realiza el pedido.
           enum:
-            - MESA
-            - DELIVERY
-          example: MESA
-          description: Tipo de pedido que se desea registrar.
+            - PRESENCIAL_MESA
+            - PRESENCIAL_LLEVAR
+            - VIRTUAL_DELIVERY
+            - VIRTUAL_RECOJO
+          examples:
+            - VIRTUAL_DELIVERY
 
-        mesa_id:
+        numero_mesa:
           type: integer
-          example: 5
-          description: >
-            Identificador de la mesa. Obligatorio cuando
-            tipo_pedido es MESA.
+          minimum: 1
+          description: |
+            Número de mesa.
+            Obligatorio cuando canal_origen = PRESENCIAL_MESA.
+          examples:
+            - 4
 
-        cliente_id:
-          type: integer
-          example: 42
-          description: >
-            Identificador del cliente registrado. Obligatorio cuando
-            tipo_pedido es DELIVERY.
+        cliente_telefono:
+          type: string
+          description: |
+            Teléfono del cliente.
+            Obligatorio para pedidos virtuales.
+          examples:
+            - "952123456"
 
-        direccion_delivery:
-          $ref: '#/components/schemas/DireccionDelivery'
+        direccion_entrega:
+          type: string
+          description: |
+            Dirección de entrega.
+            Obligatoria cuando canal_origen = VIRTUAL_DELIVERY.
+          examples:
+            - "Av. Bolognesi 456, Tacna"
+
+        metodo_pago:
+          type: string
+          description: Método de pago utilizado.
+          enum:
+            - YAPE_SIMULADO
+            - EFECTIVO
+          examples:
+            - YAPE_SIMULADO
 
         items:
           type: array
           minItems: 1
+          description: Platos incluidos en el pedido.
           items:
             $ref: '#/components/schemas/ItemPedido'
 
@@ -114,102 +227,171 @@ components:
     ItemPedido:
       type: object
       required:
-        - producto_id
+        - plato_id
         - cantidad
 
       properties:
 
-        producto_id:
+        plato_id:
           type: integer
-          example: 101
-          description: Identificador del producto del menú.
+          minimum: 1
+          description: Identificador del plato.
+          examples:
+            - 12
 
         cantidad:
           type: integer
           minimum: 1
-          example: 2
-          description: Cantidad solicitada del producto.
-
-
-    DireccionDelivery:
-      type: object
-      required:
-        - direccion
-        - ciudad
-
-      properties:
-
-        direccion:
-          type: string
-          example: "Av. Bolognesi 123"
-          description: Dirección de entrega.
-
-        referencia:
-          type: string
-          example: "Frente a la plaza"
-          description: Referencia adicional para ubicar la dirección.
-
-        ciudad:
-          type: string
-          example: "Tacna"
+          description: Cantidad solicitada.
+          examples:
+            - 2
 
 
     PedidoResponse:
       type: object
+      required:
+        - pedido_id
+        - codigo_comanda
+        - estado
+        - monto_total
+        - timestamp
+
       properties:
 
         pedido_id:
           type: integer
-          example: 9981
+          examples:
+            - 1045
 
-        tipo_pedido:
+        codigo_comanda:
           type: string
-          enum:
-            - MESA
-            - DELIVERY
-          example: MESA
+          examples:
+            - CMD-20260901-1045
 
         estado:
           type: string
           enum:
-            - REGISTRADO
+            - RECIBIDO_COCINA
             - EN_PREPARACION
             - LISTO
             - ENTREGADO
             - CANCELADO
-          example: REGISTRADO
+          examples:
+            - RECIBIDO_COCINA
 
-        mesa_id:
-          type: integer
-          example: 5
-
-        cliente_id:
-          type: integer
-          example: 42
-
-        fecha:
-          type: string
-          format: date-time
-          example: "2026-09-01T17:30:00Z"
-
-        total:
+        monto_total:
           type: number
           format: double
-          example: 85.50
-
-
-    ErrorResponse:
-      type: object
-      properties:
-
-        codigo:
-          type: string
-          example: "CLIENTE_NO_REGISTRADO"
-
-        mensaje:
-          type: string
-          example: "El cliente debe estar registrado para realizar un pedido delivery."
+          minimum: 0
+          examples:
+            - 65.50
 
         timestamp:
           type: string
           format: date-time
+          examples:
+            - "2026-09-01T13:15:00Z"
+
+
+    Plato:
+      type: object
+      description: |
+        Entidad persistente que representa un plato del menú
+        y mantiene la información necesaria para controlar su stock.
+
+      required:
+        - id
+        - nombre
+        - precio
+        - estado_stock
+        - cantidad_disponible
+
+      properties:
+
+        id:
+          type: integer
+          minimum: 1
+          description: Identificador único del plato.
+          examples:
+            - 12
+
+        nombre:
+          type: string
+          description: Nombre del plato.
+          examples:
+            - Ceviche Mixto
+
+        precio:
+          type: number
+          format: double
+          minimum: 0
+          description: Precio del plato.
+          examples:
+            - 32.50
+
+        estado_stock:
+          type: string
+          description: Estado actual del stock.
+          enum:
+            - DISPONIBLE
+            - AGOTADO
+          examples:
+            - DISPONIBLE
+
+        cantidad_disponible:
+          type: integer
+          minimum: 0
+          description: Cantidad disponible del plato.
+          examples:
+            - 10
+
+
+    ActualizarStockRequest:
+      type: object
+      required:
+        - nueva_cantidad
+        - estado
+
+      properties:
+
+        nueva_cantidad:
+          type: integer
+          minimum: 0
+          description: Nueva cantidad disponible.
+          examples:
+            - 8
+
+        estado:
+          type: string
+          description: Nuevo estado del stock.
+          enum:
+            - DISPONIBLE
+            - AGOTADO
+          examples:
+            - DISPONIBLE
+
+
+    ErrorResponse:
+      type: object
+      required:
+        - codigo
+        - mensaje
+        - timestamp
+
+      properties:
+
+        codigo:
+          type: string
+          examples:
+            - PLATO_AGOTADO
+
+        mensaje:
+          type: string
+          examples:
+            - El plato 'Ceviche Mixto' no cuenta con stock disponible.
+
+        timestamp:
+          type: string
+          format: date-time
+          examples:
+            - "2026-09-01T13:15:00Z"
