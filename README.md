@@ -42,7 +42,7 @@ Pendiente hasta la semana 2.
 ## Integrantes
 
 * Ronald Choquehuanca Rafael — Código: `2024-119019` — Rol: Administración del repositorio
-* Danny Yair Luque Pari — Código: `[CÓDIGO]` — Rol: 
+* Danny Yair Luque Pari — Código: `2024-119013` — Rol: Coordinador
 * Stip Leonel Yordy Corimaya Chura — Código: `2024-119032` — Rol: Coordinación
 * Luciano Fabricio Velez Miranda — Código: `2024-119025` — Rol: Custodia del contrato OpenAPI
 * Oscar Alejandro Ticona Fernandez — Código: `[CÓDIGO]` — Rol: 
