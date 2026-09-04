@@ -1,0 +1,87 @@
+const pedidoRepository = require('../repositories/PedidoRepository');
+const Pedido = require('../domain/Pedido');
+const AppError = require('../domain/AppError');
+
+const CANALES_VALIDOS = ['PRESENCIAL_MESA', 'PRESENCIAL_LLEVAR', 'VIRTUAL_DELIVERY', 'VIRTUAL_RECOJO'];
+const METODOS_PAGO_VALIDOS = ['YAPE_SIMULADO', 'EFECTIVO'];
+
+/**
+ * PedidoService (<<Facade>>, SAD v1.0 §5.3 y §5.6).
+ * Orquesta la validación de entrada y delega al repositorio la
+ * verificación de stock (RF-007.3) y la persistencia transaccional en MySQL.
+ */
+class PedidoService {
+  /**
+   * @param {object} pedidoRequest cuerpo recibido según el schema PedidoRequest
+   * @returns {Promise<object>} PedidoResponse
+   * @throws {AppError} 400 si faltan datos, 409 si hay platos agotados
+   */
+  async registrarPedido(pedidoRequest) {
+    this._validarCamposObligatorios(pedidoRequest);
+
+    const { canal_origen, numero_mesa, cliente_telefono, direccion_entrega, metodo_pago, items } = pedidoRequest;
+
+    if (canal_origen === 'PRESENCIAL_MESA' && !numero_mesa) {
+      throw new AppError(400, 'NUMERO_MESA_REQUERIDO', 'numero_mesa es obligatorio cuando canal_origen = PRESENCIAL_MESA.');
+    }
+    if ((canal_origen === 'VIRTUAL_DELIVERY' || canal_origen === 'VIRTUAL_RECOJO') && !cliente_telefono) {
+      throw new AppError(400, 'TELEFONO_REQUERIDO', 'cliente_telefono es obligatorio para pedidos virtuales.');
+    }
+    if (canal_origen === 'VIRTUAL_DELIVERY' && !direccion_entrega) {
+      throw new AppError(400, 'DIRECCION_REQUERIDA', 'direccion_entrega es obligatoria cuando canal_origen = VIRTUAL_DELIVERY.');
+    }
+
+    const pedidoBorrador = new Pedido({
+      canalOrigen: canal_origen,
+      numeroMesa: numero_mesa,
+      clienteTelefono: cliente_telefono,
+      direccionEntrega: direccion_entrega,
+      metodoPago: metodo_pago,
+      items,
+      montoTotal: 0
+    });
+
+    try {
+      // Verificación de stock (RF-007.3) + persistencia, en una sola
+      // transacción MySQL con SELECT...FOR UPDATE (ADR-003).
+      const filaGuardada = await pedidoRepository.registrarPedidoTransaccional(pedidoBorrador, items);
+      return Pedido.fromRow(filaGuardada).toResponse();
+
+    } catch (err) {
+      if (err.codigo === 'PLATO_AGOTADO') {
+        throw new AppError(409, 'PLATO_AGOTADO', err.message);
+      }
+      if (err.codigo === 'PLATO_NO_ENCONTRADO') {
+        throw new AppError(400, 'PLATO_NO_ENCONTRADO', err.message);
+      }
+      throw err; // error inesperado de BD -> lo maneja el controller como 500
+    }
+  }
+
+  _validarCamposObligatorios(body) {
+    if (!body || typeof body !== 'object') {
+      throw new AppError(400, 'CUERPO_INVALIDO', 'El cuerpo de la petición debe ser un objeto JSON.');
+    }
+    const { canal_origen, items, metodo_pago } = body;
+
+    if (!canal_origen || !CANALES_VALIDOS.includes(canal_origen)) {
+      throw new AppError(400, 'CANAL_ORIGEN_INVALIDO', 'canal_origen es obligatorio y debe ser uno de: ' + CANALES_VALIDOS.join(', '));
+    }
+    if (!metodo_pago || !METODOS_PAGO_VALIDOS.includes(metodo_pago)) {
+      throw new AppError(400, 'METODO_PAGO_INVALIDO', 'metodo_pago es obligatorio y debe ser YAPE_SIMULADO o EFECTIVO.');
+    }
+    if (!Array.isArray(items) || items.length < 1) {
+      throw new AppError(400, 'ITEMS_INVALIDOS', 'items es obligatorio y debe contener al menos un elemento.');
+    }
+    items.forEach((item, idx) => {
+      if (!item.plato_id || item.plato_id < 1) {
+        throw new AppError(400, 'ITEM_INVALIDO', `items[${idx}].plato_id es obligatorio y debe ser >= 1.`);
+      }
+      if (!item.cantidad || item.cantidad < 1) {
+        throw new AppError(400, 'ITEM_INVALIDO', `items[${idx}].cantidad es obligatorio y debe ser >= 1.`);
+      }
+    });
+  }
+}
+
+module.exports = new PedidoService();
