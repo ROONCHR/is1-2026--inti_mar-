@@ -1,0 +1,9 @@
+{
+  "canal_origen": "VIRTUAL_DELIVERY",
+  "cliente_telefono": "952123456",
+  "direccion_entrega": "Av. Bolognesi 456",
+  "metodo_pago": "YAPE_SIMULADO",
+  "items": [
+    { "plato_id": 12, "cantidad": 2 }
+  ]
+}
