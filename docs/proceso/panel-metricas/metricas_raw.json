@@ -1,0 +1,133 @@
+{
+  "fecha_extraccion": "2026-09-15T22:54:02.385342+00:00",
+  "repositorio": "ROONCHR/is1-2026--inti_mar-",
+  "ventana_observacion_semanas": 3,
+  "tamano_muestra_N": 15,
+  "resumen_metricas": {
+    "tiempo_entrega_cambios_mediana_horas": 0.0,
+    "tiempo_entrega_cambios_promedio_horas": 1.8,
+    "frecuencia_integracion_merges_por_semana": 5.0
+  },
+  "pull_requests_analizadas": [
+    {
+      "pr_number": 20,
+      "title": "docs(proceso): publica paquete de acuerdos de calidad S03. (#19).",
+      "autor": "LVelezm",
+      "primer_commit_at": "2026-09-10T03:31:47+00:00",
+      "merged_at": "2026-09-10T03:44:19+00:00",
+      "lead_time_hours": 0.2
+    },
+    {
+      "pr_number": 18,
+      "title": "feat(pedidos): implementa endpoint POST /pedidos segun openapi (#16)",
+      "autor": "Mecro-yair",
+      "primer_commit_at": "2026-09-04T03:24:33+00:00",
+      "merged_at": "2026-09-04T03:29:05+00:00",
+      "lead_time_hours": 0.1
+    },
+    {
+      "pr_number": 17,
+      "title": "docs(proceso): actualiza mapeo SWEBOK y justificación del ciclo de vida (#15)",
+      "autor": "stipcorimaya",
+      "primer_commit_at": "2026-09-03T05:28:07+00:00",
+      "merged_at": "2026-09-03T05:29:38+00:00",
+      "lead_time_hours": 0.0
+    },
+    {
+      "pr_number": 13,
+      "title": "fix(main): Actualizar el Readme con código y rol de integrante. Ademá…",
+      "autor": "Mecro-yair",
+      "primer_commit_at": "2026-09-03T04:18:54+00:00",
+      "merged_at": "2026-09-03T04:19:38+00:00",
+      "lead_time_hours": 0.0
+    },
+    {
+      "pr_number": 11,
+      "title": "OpenApi: Actualiza la estructura del openapi en base al SAD ",
+      "autor": "LVelezm",
+      "primer_commit_at": "2026-09-03T03:33:34+00:00",
+      "merged_at": "2026-09-03T03:36:13+00:00",
+      "lead_time_hours": 0.0
+    },
+    {
+      "pr_number": 10,
+      "title": "Openapi : agrega tipo_pedido para diferenciar si es delivery o mesas",
+      "autor": "stipcorimaya",
+      "primer_commit_at": "2026-09-01T23:27:19+00:00",
+      "merged_at": "2026-09-01T23:28:41+00:00",
+      "lead_time_hours": 0.0
+    },
+    {
+      "pr_number": 9,
+      "title": "Openapi : Actualiza el contrato del sistema anterior al sistema actual INTI MAR",
+      "autor": "stipcorimaya",
+      "primer_commit_at": "2026-09-01T23:16:45+00:00",
+      "merged_at": "2026-09-01T23:23:38+00:00",
+      "lead_time_hours": 0.1
+    },
+    {
+      "pr_number": 8,
+      "title": "Agregar rol de integrante",
+      "autor": "LVelezm",
+      "primer_commit_at": "2026-08-28T04:58:58+00:00",
+      "merged_at": "2026-08-28T05:00:34+00:00",
+      "lead_time_hours": 0.0
+    },
+    {
+      "pr_number": 7,
+      "title": "eliminar Acta_Autorizacion_SAD_INTI_MAR.docx",
+      "autor": "OscarATF",
+      "primer_commit_at": "2026-08-28T03:50:20+00:00",
+      "merged_at": "2026-08-28T03:51:02+00:00",
+      "lead_time_hours": 0.0
+    },
+    {
+      "pr_number": 6,
+      "title": "Actualizar Stip con cambios de main",
+      "autor": "stipcorimaya",
+      "primer_commit_at": "2026-08-27T00:42:44+00:00",
+      "merged_at": "2026-08-28T03:48:55+00:00",
+      "lead_time_hours": 27.1
+    },
+    {
+      "pr_number": 5,
+      "title": "Cambios de archivos en carpeta",
+      "autor": "LVelezm",
+      "primer_commit_at": "2026-08-28T03:34:13+00:00",
+      "merged_at": "2026-08-28T03:36:39+00:00",
+      "lead_time_hours": 0.0
+    },
+    {
+      "pr_number": 4,
+      "title": "Adopta paquete heredado (SAD y contrato OpenAPI)",
+      "autor": "LVelezm",
+      "primer_commit_at": "2026-08-28T03:30:15+00:00",
+      "merged_at": "2026-08-28T03:31:03+00:00",
+      "lead_time_hours": 0.0
+    },
+    {
+      "pr_number": 3,
+      "title": "AGREGAR FIRMA DE AUTOR",
+      "autor": "Mecro-yair",
+      "primer_commit_at": "2026-08-28T03:18:41+00:00",
+      "merged_at": "2026-08-28T03:20:38+00:00",
+      "lead_time_hours": 0.0
+    },
+    {
+      "pr_number": 2,
+      "title": "actualiza acta de autorización del SAD",
+      "autor": "stipcorimaya",
+      "primer_commit_at": "2026-08-27T00:34:11+00:00",
+      "merged_at": "2026-08-27T00:42:45+00:00",
+      "lead_time_hours": 0.1
+    },
+    {
+      "pr_number": 1,
+      "title": "Agregar documento de Acta",
+      "autor": "LVelezm",
+      "primer_commit_at": "2026-08-26T00:09:15+00:00",
+      "merged_at": "2026-08-26T00:11:40+00:00",
+      "lead_time_hours": 0.0
+    }
+  ]
+}
