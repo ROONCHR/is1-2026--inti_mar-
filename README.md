@@ -45,4 +45,4 @@ Pendiente hasta la semana 2.
 * Danny Yair Luque Pari — Código: `2024-119013` — Rol: Coordinador
 * Stip Leonel Yordy Corimaya Chura — Código: `2024-119032` — Rol: Coordinación
 * Luciano Fabricio Velez Miranda — Código: `2024-119025` — Rol: Custodia del contrato OpenAPI
-* Oscar Alejandro Ticona Fernandez — Código: `2024-119064` — Rol: Coordinador
+* Oscar Alejandro Ticona Fernandez — Código: `2024-119064` — Rol: Consolidacion de entregables
