@@ -6,7 +6,28 @@ const pool = require('../../db/connection');
  * directamente del motor de persistencia (patrón Repository, SAD §5.6).
  */
 class PedidoRepository {
-
+  /**
+   * Bloquea cada plato (FOR UPDATE) y verifica que exista y tenga stock.
+   * @returns {Promise<Array<{plato:object, cantidad:number}>>}
+   */
+  async _reservarPlatos(conn, items) {
+    const platosResueltos = [];
+    for (const item of items) {
+      const [rows] = await conn.query(
+        'SELECT * FROM platos WHERE id = ? FOR UPDATE',
+        [item.plato_id]
+      );
+      const plato = rows[0];
+      if (!plato) {
+        throw crearErrorDeRepositorio('PLATO_NO_ENCONTRADO', `El plato con id ${item.plato_id} no existe.`);
+      }
+      if (plato.estado_stock === 'AGOTADO' || plato.cantidad_disponible < item.cantidad) {
+        throw crearErrorDeRepositorio('PLATO_AGOTADO', `El plato '${plato.nombre}' no cuenta con stock disponible.`);
+      }
+      platosResueltos.push({ plato, cantidad: item.cantidad });
+    }
+    return platosResueltos;
+  }
   async findPlatoById(id) {
     const [rows] = await pool.query('SELECT * FROM platos WHERE id = ?', [id]);
     return rows[0] || null;
@@ -27,25 +48,7 @@ class PedidoRepository {
     try {
       await conn.beginTransaction();
 
-      const platosResueltos = [];
-      for (const item of items) {
-        const [rows] = await conn.query(
-          'SELECT * FROM platos WHERE id = ? FOR UPDATE',
-          [item.plato_id]
-        );
-        const plato = rows[0];
-        if (!plato) {
-          const err = new Error(`El plato con id ${item.plato_id} no existe.`);
-          err.codigo = 'PLATO_NO_ENCONTRADO';
-          throw err;
-        }
-        if (plato.estado_stock === 'AGOTADO' || plato.cantidad_disponible < item.cantidad) {
-          const err = new Error(`El plato '${plato.nombre}' no cuenta con stock disponible.`);
-          err.codigo = 'PLATO_AGOTADO';
-          throw err;
-        }
-        platosResueltos.push({ plato, cantidad: item.cantidad });
-      }
+      const platosResueltos = await this._reservarPlatos(conn, items);
 
       const montoTotal = platosResueltos.reduce(
         (acc, { plato, cantidad }) => acc + Number(plato.precio) * cantidad,
