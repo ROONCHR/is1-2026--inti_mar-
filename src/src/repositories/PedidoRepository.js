@@ -36,11 +36,6 @@ class PedidoRepository {
     }
     return platosResueltos;
   }
-  async findPlatoById(id) {
-    const [rows] = await pool.query('SELECT * FROM platos WHERE id = ?', [id]);
-    return rows[0] || null;
-  }
-
   /**
    * Verifica stock y descuenta cantidad, y guarda el pedido completo,
    * todo dentro de UNA transacción con bloqueo de filas (SELECT ... FOR UPDATE),
