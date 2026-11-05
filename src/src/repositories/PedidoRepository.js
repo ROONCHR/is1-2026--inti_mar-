@@ -1,5 +1,7 @@
 const pool = require('../../db/connection');
 
+const CENTIMOS_POR_SOL = 100;
+
 function crearErrorDeRepositorio(codigo, mensaje) {
   const error = new Error(mensaje);
   error.code = codigo;
@@ -59,7 +61,7 @@ class PedidoRepository {
         pedido.clienteTelefono,
         pedido.direccionEntrega,
         pedido.metodoPago,
-        Math.round(montoTotal * 100) / 100
+        Math.round(montoTotal * CENTIMOS_POR_SOL) / CENTIMOS_POR_SOL
       ]
     );
     return result.insertId;
