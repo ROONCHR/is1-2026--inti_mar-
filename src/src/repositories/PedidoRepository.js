@@ -4,7 +4,7 @@ const CENTIMOS_POR_SOL = 100;
 
 function crearErrorDeRepositorio(codigo, mensaje) {
   const error = new Error(mensaje);
-  error.code = codigo;
+  error.codigo = codigo;
   return error;
 }
 
