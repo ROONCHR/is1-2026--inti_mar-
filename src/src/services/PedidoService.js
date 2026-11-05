@@ -4,7 +4,9 @@ const AppError = require('../domain/AppError');
 
 const CANALES_VALIDOS = ['PRESENCIAL_MESA', 'PRESENCIAL_LLEVAR', 'VIRTUAL_DELIVERY', 'VIRTUAL_RECOJO'];
 const METODOS_PAGO_VALIDOS = ['YAPE_SIMULADO', 'EFECTIVO'];
+const CANALES_VIRTUALES = ['VIRTUAL_DELIVERY', 'VIRTUAL_RECOJO'];
 const faltaOEsMenorAUno = (valor) => !valor || valor < 1;
+const esCanalVirtual = (canal) => CANALES_VIRTUALES.includes(canal);
 /**
  * PedidoService (<<Facade>>, SAD v1.0 §5.3 y §5.6).
  * Orquesta la validación de entrada y delega al repositorio la
@@ -24,7 +26,7 @@ class PedidoService {
     if (canal_origen === 'PRESENCIAL_MESA' && !numero_mesa) {
       throw new AppError(400, 'NUMERO_MESA_REQUERIDO', 'numero_mesa es obligatorio cuando canal_origen = PRESENCIAL_MESA.');
     }
-    if ((canal_origen === 'VIRTUAL_DELIVERY' || canal_origen === 'VIRTUAL_RECOJO') && !cliente_telefono) {
+    if (esCanalVirtual(canal_origen) && !cliente_telefono) {
       throw new AppError(400, 'TELEFONO_REQUERIDO', 'cliente_telefono es obligatorio para pedidos virtuales.');
     }
     if (canal_origen === 'VIRTUAL_DELIVERY' && !direccion_entrega) {
