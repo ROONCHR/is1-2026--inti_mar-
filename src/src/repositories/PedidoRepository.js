@@ -71,6 +71,15 @@ class PedidoRepository {
       [pedidoId, plato.id, cantidad, plato.precio]
     );
   }
+
+  async _descontarStock(conn, plato, cantidad) {
+    const nuevaCantidad = plato.cantidad_disponible - cantidad;
+    const nuevoEstado = nuevaCantidad <= 0 ? 'AGOTADO' : 'DISPONIBLE';
+    await conn.query(
+      'UPDATE platos SET cantidad_disponible = ?, estado_stock = ? WHERE id = ?',
+      [Math.max(nuevaCantidad, 0), nuevoEstado, plato.id]
+    );
+  }
   
   async registrarPedidoTransaccional(pedido, items) {
     const conn = await pool.getConnection();
@@ -89,12 +98,7 @@ class PedidoRepository {
       for (const { plato, cantidad } of platosResueltos) {
         await this._insertarItem(conn, pedidoId, plato, cantidad);
 
-        const nuevaCantidad = plato.cantidad_disponible - cantidad;
-        const nuevoEstado = nuevaCantidad <= 0 ? 'AGOTADO' : 'DISPONIBLE';
-        await conn.query(
-          'UPDATE platos SET cantidad_disponible = ?, estado_stock = ? WHERE id = ?',
-          [Math.max(nuevaCantidad, 0), nuevoEstado, plato.id]
-        );
+        await this._descontarStock(conn, plato, cantidad);
       }
 
       await conn.commit();
