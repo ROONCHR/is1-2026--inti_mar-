@@ -40,16 +40,24 @@ class PedidoService {
       return Pedido.fromRow(filaGuardada).toResponse();
 
     } catch (err) {
-      if (err.codigo === 'PLATO_AGOTADO') {
-        throw new AppError(409, 'PLATO_AGOTADO', err.message);
-      }
-      if (err.codigo === 'PLATO_NO_ENCONTRADO') {
-        throw new AppError(400, 'PLATO_NO_ENCONTRADO', err.message);
-      }
-      throw err; // error inesperado de BD -> lo maneja el controller como 500
+      throw this._traducirErrorDeRepositorio(err);
     }
   }
-
+  
+  /**
+   * Convierte los errores conocidos del repositorio en AppError.
+   * Los inesperados (BD) pasan sin cambios: el controller responde 500.
+   */
+  _traducirErrorDeRepositorio(err) {
+    if (err.codigo === 'PLATO_AGOTADO') {
+      return new AppError(409, 'PLATO_AGOTADO', err.message);
+    }
+    if (err.codigo === 'PLATO_NO_ENCONTRADO') {
+      return new AppError(400, 'PLATO_NO_ENCONTRADO', err.message);
+    }
+    return err;
+  }
+  
   _validarDatosPorCanal({ canal_origen, numero_mesa, cliente_telefono, direccion_entrega }) {
     if (canal_origen === 'PRESENCIAL_MESA' && !numero_mesa) {
       throw new AppError(400, 'NUMERO_MESA_REQUERIDO', 'numero_mesa es obligatorio cuando canal_origen = PRESENCIAL_MESA.');
