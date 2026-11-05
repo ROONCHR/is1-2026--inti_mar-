@@ -36,16 +36,7 @@ class PedidoRepository {
     }
     return platosResueltos;
   }
-  /**
-   * Verifica stock y descuenta cantidad, y guarda el pedido completo,
-   * todo dentro de UNA transacción con bloqueo de filas (SELECT ... FOR UPDATE),
-   * tal como lo especifica el ADR-003 del SAD para evitar condiciones de
-   * carrera entre pedidos simultáneos.
-   *
-   * @param {object} pedido instancia de dominio Pedido (sin id todavía)
-   * @param {Array<{plato_id:number, cantidad:number}>} items
-   * @throws {Error} con código 'STOCK_INSUFICIENTE' si algún plato no alcanza
-   */
+
   async _insertarPedido(conn, pedido, montoTotal) {
     const [result] = await conn.query(
       `INSERT INTO pedidos (canal_origen, numero_mesa, cliente_telefono, direccion_entrega, metodo_pago, estado, monto_total)
@@ -77,7 +68,17 @@ class PedidoRepository {
       [Math.max(nuevaCantidad, 0), nuevoEstado, plato.id]
     );
   }
-  
+  /**
+   * Verifica stock y descuenta cantidad, y guarda el pedido completo,
+   * todo dentro de UNA transacción con bloqueo de filas (SELECT ... FOR UPDATE),
+   * tal como lo especifica el ADR-003 del SAD para evitar condiciones de
+   * carrera entre pedidos simultáneos.
+   *
+   * @param {object} pedido instancia de dominio Pedido (sin id todavía)
+   * @param {Array<{plato_id:number, cantidad:number}>} items
+   * @throws {Error} con código 'PLATO_NO_ENCONTRADO' si el plato no existe
+   *   o 'PLATO_AGOTADO' si no alcanza el stock
+   */
   async registrarPedidoTransaccional(pedido, items) {
     const conn = await pool.getConnection();
     try {
