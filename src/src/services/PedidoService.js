@@ -4,7 +4,7 @@ const AppError = require('../domain/AppError');
 
 const CANALES_VALIDOS = ['PRESENCIAL_MESA', 'PRESENCIAL_LLEVAR', 'VIRTUAL_DELIVERY', 'VIRTUAL_RECOJO'];
 const METODOS_PAGO_VALIDOS = ['YAPE_SIMULADO', 'EFECTIVO'];
-
+const faltaOEsMenorAUno = (valor) => !valor || valor < 1;
 /**
  * PedidoService (<<Facade>>, SAD v1.0 §5.3 y §5.6).
  * Orquesta la validación de entrada y delega al repositorio la
@@ -59,25 +59,35 @@ class PedidoService {
   }
 
   _validarCamposObligatorios(body) {
+    this._validarCuerpo(body);
+    this._validarCanalYPago(body);
+    this._validarItems(body.items);
+  }
+
+  _validarCuerpo(body) {
     if (!body || typeof body !== 'object') {
       throw new AppError(400, 'CUERPO_INVALIDO', 'El cuerpo de la petición debe ser un objeto JSON.');
     }
-    const { canal_origen, items, metodo_pago } = body;
+  }
 
+  _validarCanalYPago({ canal_origen, metodo_pago }) {
     if (!canal_origen || !CANALES_VALIDOS.includes(canal_origen)) {
       throw new AppError(400, 'CANAL_ORIGEN_INVALIDO', 'canal_origen es obligatorio y debe ser uno de: ' + CANALES_VALIDOS.join(', '));
     }
     if (!metodo_pago || !METODOS_PAGO_VALIDOS.includes(metodo_pago)) {
       throw new AppError(400, 'METODO_PAGO_INVALIDO', 'metodo_pago es obligatorio y debe ser YAPE_SIMULADO o EFECTIVO.');
     }
+  }
+
+  _validarItems(items) {
     if (!Array.isArray(items) || items.length < 1) {
       throw new AppError(400, 'ITEMS_INVALIDOS', 'items es obligatorio y debe contener al menos un elemento.');
     }
     items.forEach((item, idx) => {
-      if (!item.plato_id || item.plato_id < 1) {
+      if (faltaOEsMenorAUno(item.plato_id)) {
         throw new AppError(400, 'ITEM_INVALIDO', `items[${idx}].plato_id es obligatorio y debe ser >= 1.`);
       }
-      if (!item.cantidad || item.cantidad < 1) {
+      if (faltaOEsMenorAUno(item.cantidad)) {
         throw new AppError(400, 'ITEM_INVALIDO', `items[${idx}].cantidad es obligatorio y debe ser >= 1.`);
       }
     });
