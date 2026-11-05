@@ -21,9 +21,22 @@ class PedidoService {
   async registrarPedido(pedidoRequest) {
     this._validarCamposObligatorios(pedidoRequest);
     this._validarDatosPorCanal(pedidoRequest); 
-    const { canal_origen, numero_mesa, cliente_telefono, direccion_entrega, metodo_pago, items } = pedidoRequest;
+    
+    const pedidoBorrador = this._construirBorrador(pedidoRequest);
 
-    const pedidoBorrador = new Pedido({
+    try {
+      // Verificación de stock (RF-007.3) + persistencia, en una sola
+      // transacción MySQL con SELECT...FOR UPDATE (ADR-003).
+      const filaGuardada = await pedidoRepository.registrarPedidoTransaccional(pedidoBorrador, pedidoRequest.items);
+      return Pedido.fromRow(filaGuardada).toResponse();
+
+    } catch (err) {
+      throw this._traducirErrorDeRepositorio(err);
+    }
+  }
+  
+  _construirBorrador({ canal_origen, numero_mesa, cliente_telefono, direccion_entrega, metodo_pago, items }) {
+    return new Pedido({
       canalOrigen: canal_origen,
       numeroMesa: numero_mesa,
       clienteTelefono: cliente_telefono,
@@ -32,16 +45,6 @@ class PedidoService {
       items,
       montoTotal: 0
     });
-
-    try {
-      // Verificación de stock (RF-007.3) + persistencia, en una sola
-      // transacción MySQL con SELECT...FOR UPDATE (ADR-003).
-      const filaGuardada = await pedidoRepository.registrarPedidoTransaccional(pedidoBorrador, items);
-      return Pedido.fromRow(filaGuardada).toResponse();
-
-    } catch (err) {
-      throw this._traducirErrorDeRepositorio(err);
-    }
   }
   
   /**
