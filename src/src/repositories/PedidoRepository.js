@@ -49,6 +49,22 @@ class PedidoRepository {
    * @param {Array<{plato_id:number, cantidad:number}>} items
    * @throws {Error} con código 'STOCK_INSUFICIENTE' si algún plato no alcanza
    */
+  async _insertarPedido(conn, pedido, montoTotal) {
+    const [result] = await conn.query(
+      `INSERT INTO pedidos (canal_origen, numero_mesa, cliente_telefono, direccion_entrega, metodo_pago, estado, monto_total)
+       VALUES (?, ?, ?, ?, ?, 'RECIBIDO_COCINA', ?)`,
+      [
+        pedido.canalOrigen,
+        pedido.numeroMesa,
+        pedido.clienteTelefono,
+        pedido.direccionEntrega,
+        pedido.metodoPago,
+        Math.round(montoTotal * 100) / 100
+      ]
+    );
+    return result.insertId;
+  }
+  
   async registrarPedidoTransaccional(pedido, items) {
     const conn = await pool.getConnection();
     try {
@@ -61,19 +77,7 @@ class PedidoRepository {
         0
       );
 
-      const [result] = await conn.query(
-        `INSERT INTO pedidos (canal_origen, numero_mesa, cliente_telefono, direccion_entrega, metodo_pago, estado, monto_total)
-         VALUES (?, ?, ?, ?, ?, 'RECIBIDO_COCINA', ?)`,
-        [
-          pedido.canalOrigen,
-          pedido.numeroMesa,
-          pedido.clienteTelefono,
-          pedido.direccionEntrega,
-          pedido.metodoPago,
-          Math.round(montoTotal * 100) / 100
-        ]
-      );
-      const pedidoId = result.insertId;
+      const pedidoId = await this._insertarPedido(conn, pedido, montoTotal);
 
       for (const { plato, cantidad } of platosResueltos) {
         await conn.query(
