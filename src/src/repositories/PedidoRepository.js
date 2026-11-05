@@ -1,5 +1,11 @@
 const pool = require('../../db/connection');
 
+function crearErrorDeRepositorio(codigo, mensaje) {
+  const error = new Error(mensaje);
+  error.code = codigo;
+  return error;
+}
+
 /**
  * PedidoRepository (equivalente a MySQLPedidoRepository, SAD §5.3).
  * Encapsula el acceso a MySQL para que la capa de servicio no dependa
