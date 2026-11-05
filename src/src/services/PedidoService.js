@@ -83,6 +83,7 @@ class PedidoService {
     if (!Array.isArray(items) || items.length < 1) {
       throw new AppError(400, 'ITEMS_INVALIDOS', 'items es obligatorio y debe contener al menos un elemento.');
     }
+
     items.forEach((item, idx) => {
       if (faltaOEsMenorAUno(item.plato_id)) {
         throw new AppError(400, 'ITEM_INVALIDO', `items[${idx}].plato_id es obligatorio y debe ser >= 1.`);
