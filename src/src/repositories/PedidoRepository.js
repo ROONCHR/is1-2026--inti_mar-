@@ -64,6 +64,13 @@ class PedidoRepository {
     );
     return result.insertId;
   }
+
+  async _insertarItem(conn, pedidoId, plato, cantidad) {
+    await conn.query(
+      'INSERT INTO pedido_items (pedido_id, plato_id, cantidad, precio_unitario) VALUES (?, ?, ?, ?)',
+      [pedidoId, plato.id, cantidad, plato.precio]
+    );
+  }
   
   async registrarPedidoTransaccional(pedido, items) {
     const conn = await pool.getConnection();
@@ -80,10 +87,7 @@ class PedidoRepository {
       const pedidoId = await this._insertarPedido(conn, pedido, montoTotal);
 
       for (const { plato, cantidad } of platosResueltos) {
-        await conn.query(
-          'INSERT INTO pedido_items (pedido_id, plato_id, cantidad, precio_unitario) VALUES (?, ?, ?, ?)',
-          [pedidoId, plato.id, cantidad, plato.precio]
-        );
+        await this._insertarItem(conn, pedidoId, plato, cantidad);
 
         const nuevaCantidad = plato.cantidad_disponible - cantidad;
         const nuevoEstado = nuevaCantidad <= 0 ? 'AGOTADO' : 'DISPONIBLE';
