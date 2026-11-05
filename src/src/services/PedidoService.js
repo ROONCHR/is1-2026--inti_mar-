@@ -20,18 +20,8 @@ class PedidoService {
    */
   async registrarPedido(pedidoRequest) {
     this._validarCamposObligatorios(pedidoRequest);
-
+    this._validarDatosPorCanal(pedidoRequest); 
     const { canal_origen, numero_mesa, cliente_telefono, direccion_entrega, metodo_pago, items } = pedidoRequest;
-
-    if (canal_origen === 'PRESENCIAL_MESA' && !numero_mesa) {
-      throw new AppError(400, 'NUMERO_MESA_REQUERIDO', 'numero_mesa es obligatorio cuando canal_origen = PRESENCIAL_MESA.');
-    }
-    if (esCanalVirtual(canal_origen) && !cliente_telefono) {
-      throw new AppError(400, 'TELEFONO_REQUERIDO', 'cliente_telefono es obligatorio para pedidos virtuales.');
-    }
-    if (canal_origen === 'VIRTUAL_DELIVERY' && !direccion_entrega) {
-      throw new AppError(400, 'DIRECCION_REQUERIDA', 'direccion_entrega es obligatoria cuando canal_origen = VIRTUAL_DELIVERY.');
-    }
 
     const pedidoBorrador = new Pedido({
       canalOrigen: canal_origen,
@@ -60,6 +50,18 @@ class PedidoService {
     }
   }
 
+  _validarDatosPorCanal({ canal_origen, numero_mesa, cliente_telefono, direccion_entrega }) {
+    if (canal_origen === 'PRESENCIAL_MESA' && !numero_mesa) {
+      throw new AppError(400, 'NUMERO_MESA_REQUERIDO', 'numero_mesa es obligatorio cuando canal_origen = PRESENCIAL_MESA.');
+    }
+    if (esCanalVirtual(canal_origen) && !cliente_telefono) {
+      throw new AppError(400, 'TELEFONO_REQUERIDO', 'cliente_telefono es obligatorio para pedidos virtuales.');
+    }
+    if (canal_origen === 'VIRTUAL_DELIVERY' && !direccion_entrega) {
+      throw new AppError(400, 'DIRECCION_REQUERIDA', 'direccion_entrega es obligatoria cuando canal_origen = VIRTUAL_DELIVERY.');
+    }
+  }
+  
   _validarCamposObligatorios(body) {
     this._validarCuerpo(body);
     this._validarCanalYPago(body);
