@@ -4,7 +4,9 @@ const AppError = require('../domain/AppError');
 
 const CANALES_VALIDOS = ['PRESENCIAL_MESA', 'PRESENCIAL_LLEVAR', 'VIRTUAL_DELIVERY', 'VIRTUAL_RECOJO'];
 const METODOS_PAGO_VALIDOS = ['YAPE_SIMULADO', 'EFECTIVO'];
-
+const CANALES_VIRTUALES = ['VIRTUAL_DELIVERY', 'VIRTUAL_RECOJO'];
+const faltaOEsMenorAUno = (valor) => !valor || valor < 1;
+const esCanalVirtual = (canal) => CANALES_VIRTUALES.includes(canal);
 /**
  * PedidoService (<<Facade>>, SAD v1.0 §5.3 y §5.6).
  * Orquesta la validación de entrada y delega al repositorio la
@@ -18,20 +20,23 @@ class PedidoService {
    */
   async registrarPedido(pedidoRequest) {
     this._validarCamposObligatorios(pedidoRequest);
+    this._validarDatosPorCanal(pedidoRequest); 
+    
+    const pedidoBorrador = this._construirBorrador(pedidoRequest);
 
-    const { canal_origen, numero_mesa, cliente_telefono, direccion_entrega, metodo_pago, items } = pedidoRequest;
+    try {
+      // Verificación de stock (RF-007.3) + persistencia, en una sola
+      // transacción MySQL con SELECT...FOR UPDATE (ADR-003).
+      const filaGuardada = await pedidoRepository.registrarPedidoTransaccional(pedidoBorrador, pedidoRequest.items);
+      return Pedido.fromRow(filaGuardada).toResponse();
 
-    if (canal_origen === 'PRESENCIAL_MESA' && !numero_mesa) {
-      throw new AppError(400, 'NUMERO_MESA_REQUERIDO', 'numero_mesa es obligatorio cuando canal_origen = PRESENCIAL_MESA.');
+    } catch (err) {
+      throw this._traducirErrorDeRepositorio(err);
     }
-    if ((canal_origen === 'VIRTUAL_DELIVERY' || canal_origen === 'VIRTUAL_RECOJO') && !cliente_telefono) {
-      throw new AppError(400, 'TELEFONO_REQUERIDO', 'cliente_telefono es obligatorio para pedidos virtuales.');
-    }
-    if (canal_origen === 'VIRTUAL_DELIVERY' && !direccion_entrega) {
-      throw new AppError(400, 'DIRECCION_REQUERIDA', 'direccion_entrega es obligatoria cuando canal_origen = VIRTUAL_DELIVERY.');
-    }
-
-    const pedidoBorrador = new Pedido({
+  }
+  
+  _construirBorrador({ canal_origen, numero_mesa, cliente_telefono, direccion_entrega, metodo_pago, items }) {
+    return new Pedido({
       canalOrigen: canal_origen,
       numeroMesa: numero_mesa,
       clienteTelefono: cliente_telefono,
@@ -40,44 +45,65 @@ class PedidoService {
       items,
       montoTotal: 0
     });
-
-    try {
-      // Verificación de stock (RF-007.3) + persistencia, en una sola
-      // transacción MySQL con SELECT...FOR UPDATE (ADR-003).
-      const filaGuardada = await pedidoRepository.registrarPedidoTransaccional(pedidoBorrador, items);
-      return Pedido.fromRow(filaGuardada).toResponse();
-
-    } catch (err) {
-      if (err.codigo === 'PLATO_AGOTADO') {
-        throw new AppError(409, 'PLATO_AGOTADO', err.message);
-      }
-      if (err.codigo === 'PLATO_NO_ENCONTRADO') {
-        throw new AppError(400, 'PLATO_NO_ENCONTRADO', err.message);
-      }
-      throw err; // error inesperado de BD -> lo maneja el controller como 500
+  }
+  
+  /**
+   * Convierte los errores conocidos del repositorio en AppError.
+   * Los inesperados (BD) pasan sin cambios: el controller responde 500.
+   */
+  _traducirErrorDeRepositorio(err) {
+    if (err.codigo === 'PLATO_AGOTADO') {
+      return new AppError(409, 'PLATO_AGOTADO', err.message);
+    }
+    if (err.codigo === 'PLATO_NO_ENCONTRADO') {
+      return new AppError(400, 'PLATO_NO_ENCONTRADO', err.message);
+    }
+    return err;
+  }
+  
+  _validarDatosPorCanal({ canal_origen, numero_mesa, cliente_telefono, direccion_entrega }) {
+    if (canal_origen === 'PRESENCIAL_MESA' && !numero_mesa) {
+      throw new AppError(400, 'NUMERO_MESA_REQUERIDO', 'numero_mesa es obligatorio cuando canal_origen = PRESENCIAL_MESA.');
+    }
+    if (esCanalVirtual(canal_origen) && !cliente_telefono) {
+      throw new AppError(400, 'TELEFONO_REQUERIDO', 'cliente_telefono es obligatorio para pedidos virtuales.');
+    }
+    if (canal_origen === 'VIRTUAL_DELIVERY' && !direccion_entrega) {
+      throw new AppError(400, 'DIRECCION_REQUERIDA', 'direccion_entrega es obligatoria cuando canal_origen = VIRTUAL_DELIVERY.');
     }
   }
-
+  
   _validarCamposObligatorios(body) {
+    this._validarCuerpo(body);
+    this._validarCanalYPago(body);
+    this._validarItems(body.items);
+  }
+
+  _validarCuerpo(body) {
     if (!body || typeof body !== 'object') {
       throw new AppError(400, 'CUERPO_INVALIDO', 'El cuerpo de la petición debe ser un objeto JSON.');
     }
-    const { canal_origen, items, metodo_pago } = body;
+  }
 
+  _validarCanalYPago({ canal_origen, metodo_pago }) {
     if (!canal_origen || !CANALES_VALIDOS.includes(canal_origen)) {
       throw new AppError(400, 'CANAL_ORIGEN_INVALIDO', 'canal_origen es obligatorio y debe ser uno de: ' + CANALES_VALIDOS.join(', '));
     }
     if (!metodo_pago || !METODOS_PAGO_VALIDOS.includes(metodo_pago)) {
       throw new AppError(400, 'METODO_PAGO_INVALIDO', 'metodo_pago es obligatorio y debe ser YAPE_SIMULADO o EFECTIVO.');
     }
+  }
+
+  _validarItems(items) {
     if (!Array.isArray(items) || items.length < 1) {
       throw new AppError(400, 'ITEMS_INVALIDOS', 'items es obligatorio y debe contener al menos un elemento.');
     }
+
     items.forEach((item, idx) => {
-      if (!item.plato_id || item.plato_id < 1) {
+      if (faltaOEsMenorAUno(item.plato_id)) {
         throw new AppError(400, 'ITEM_INVALIDO', `items[${idx}].plato_id es obligatorio y debe ser >= 1.`);
       }
-      if (!item.cantidad || item.cantidad < 1) {
+      if (faltaOEsMenorAUno(item.cantidad)) {
         throw new AppError(400, 'ITEM_INVALIDO', `items[${idx}].cantidad es obligatorio y debe ser >= 1.`);
       }
     });
