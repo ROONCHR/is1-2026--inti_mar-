@@ -37,7 +37,17 @@ La línea base heredada ha sido identificada mediante el tag `linea-base-heredad
 
 ## Cómo se levanta
 
-Pendiente hasta la semana 2.
+Desde la raíz del repositorio:
+
+```
+cd src
+npm install
+npm test
+```
+
+## Cómo contribuir
+
+Lee la [guía de contribución](docs/CONTRIBUTING.md) antes de abrir un pull request.
 
 ## Integrantes
 
