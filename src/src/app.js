@@ -2,6 +2,7 @@ const express = require('express');
 const pedidoRoutes = require('./routes/pedidoRoutes');
 
 const app = express();
+app.disable('x-powered-by');
 app.use(express.json());
 
 // El SAD define el servidor bajo /api (servers > url en el contrato OpenAPI)
