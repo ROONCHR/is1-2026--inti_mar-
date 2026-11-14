@@ -1,0 +1,138 @@
+# Guía de contribución del proyecto INTI MAR
+
+**Proyecto:** Sistema de Pedidos y Atención al Cliente, Cevichería INTI MAR
+**Curso:** Ingeniería de Software I (IS1-2026), UNJBG
+**Estrategia:** desarrollo basado en tronco (*trunk-based development*)
+
+
+
+---
+
+## 1. Propósito y alcance
+
+Esta guía fija las políticas de ramas, commits, etiquetas y dependencias que obligan a todos los integrantes del equipo. Su objetivo es que el tronco (`main`) siempre funcione: nada entra a él sin revisión de otro integrante y sin el control de comportamiento. Rige desde su integración; el historial anterior no se reescribe (Chacon y Straub, 2014, sección 3.6, p. 100).
+
+Es la estrategia de control de versiones del equipo. Cubre: la herramienta y el repositorio del producto (Git y el repositorio de GitHub del equipo), la identificación y el control de versiones (etiquetas anotadas, sección 6) y la entrega de cambios (secciones 3 y 7).
+
+Respaldo y recuperación, y acceso al repositorio: [el equipo declara aquí cómo se respalda el repositorio y quién tiene qué permisos; esta guía no lo asume].
+
+---
+
+## 2. Cómo preparar el entorno de trabajo
+
+1. Clonar el repositorio y entrar a la carpeta `src`.
+2. Instalar las dependencias con `npm install`.
+3. Tener MySQL instalado y en ejecución, y definir las variables de entorno `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` y `PORT`. Nunca se suben credenciales reales al repositorio.
+4. Ejecutar el **control de comportamiento** (el de la Semana 10), antes de empezar y después de cada cambio:
+   * `npm test`. Atención: antes de las pruebas se ejecuta `db/seed.js`, que corre `db/schema.sql`: borra y vuelve a crear las tablas `platos`, `pedidos` y `pedido_items` de la base `intimar_db` con los datos semilla. Los datos que tengas en esas tablas se pierden.
+   * Un `POST /api/pedidos` con el archivo `pedido-prueba.json` y comparar la respuesta con la de antes (cambian el identificador del pedido, el código de comanda y la fecha; se compara el estado y el monto total).
+
+---
+
+## 3. El camino de un cambio
+
+1. **Elemento del tablero:** tomar un elemento del tablero del Sprint en estado `Ready`.
+2. **Rama de tema:** crearla desde `main` con la nomenclatura de la sección 4.
+3. **Commits:** cambios pequeños y lógicamente separados, con la forma de la sección 5.
+4. **Control de comportamiento:** ejecutarlo antes y después. Si el resultado cambia, se deshace el cambio.
+5. **Pull request:** abrirlo con la plantilla `.github/pull_request_template.md`.
+6. **Revisión:** la aprueba un integrante distinto del autor (sección 7).
+7. **Integración:** la hace el revisor que aprobó, con *merge commit* (sin *squash*), y se elimina la rama de tema.
+
+Un elemento está terminado cuando su cambio está integrado al tronco según esta política, no cuando está en una rama. (Propuesta de adición a la Definición de Terminado, regla del curso.)
+
+---
+
+## 4. Política de ramas
+
+| Regla | Fuente |
+|---|---|
+| El tronco es `main`. | Regla del curso |
+| Nomenclatura de ramas de tema: `feature/ISS-XX-nombre-corto`, `fix/ISS-XX-nombre-corto`, `docs/ISS-XX-nombre-corto`, `refactor/ISS-XX-nombre-corto`. `XX` es el número del issue. | Chacon y Straub (2014), sección 3.4 |
+| **Vida máxima de una rama: 24 horas calendario**, contadas desde el primer commit hasta su integración. Es la referencia de la fuente («menos de un día»). | Forsgren et al. (2018), cap. 4 |
+| **Máximo de ramas abiertas a la vez: 5, una por integrante.** Es mayor que el «menos de tres» de la fuente y se justifica así: son cinco integrantes y el ensayo del ciclo completo exige que todos integren un cambio en la misma sesión. | Forsgren et al. (2018), cap. 4; justificación del equipo |
+| Si un cambio no cabe en 24 horas, se parte en sub-issues con pull requests incrementales. Cada uno deja el tronco funcionando. | Regla del curso (regla de partición) |
+| Una rama que supera su vida se parte o se cierra, y su trabajo se registra en el tablero. | Regla del curso |
+| No se usan interruptores de funcionalidad. | Regla del curso |
+| **Prohibido** el push directo a `main`, el `force push`, reescribir o borrar el historial del tronco, y reorganizar (*rebase*) commits ya publicados. | Chacon y Straub (2014), sección 3.6, p. 100 |
+
+---
+
+## 5. Política de commits
+
+* **Formato:** `tipo(alcance): descripción en imperativo (#issue)`
+* **Tipos permitidos:** `feat`, `fix`, `docs`, `test`, `refactor`, `style`, `chore`. El prefijo de tipo es una convención que el equipo declara aquí; no está en la bibliografía de la unidad.
+* **Idioma:** español, verbo en imperativo: «agrega», «corrige», «extrae», «elimina», no «agregado» ni «se agregó» (Chacon y Straub, 2014, p. 131).
+* **Primera línea:** no supera los 50 caracteres, contando el tipo y el `(#issue)`. La fuente dice «unos 50»; el equipo lo fija como máximo para poder comprobarlo (Chacon y Straub, 2014, p. 131).
+* **Cuerpo:** una línea en blanco y, debajo, la motivación del cambio y qué hacía antes. Va ajustado a unos 72 caracteres por línea (p. 131).
+* **Cada commit es un conjunto de cambios lógicamente separado.** Antes de confirmar se ejecuta `git diff --check` (p. 130).
+* **Trazabilidad:** la primera línea incluye el número del issue del tablero. En un refactor, el cuerpo nombra además la heurística (por ejemplo `G30`) y el resultado del control de comportamiento (regla del curso, igual que en la Semana 10).
+
+Ejemplo:
+
+```
+refactor(pedidos): extrae reservarPlatos (#42)
+
+Heurística G30. Saca de registrarPedidoTransaccional el bucle que
+bloquea y revisa el stock; la función hacía cuatro cosas.
+Control de comportamiento: sin cambios.
+```
+
+---
+
+## 6. Política de etiquetas y versiones
+
+| Regla | Fuente |
+|---|---|
+| Solo etiquetas **anotadas** (`git tag -a`), con mensaje. Prohibidas las etiquetas ligeras. | Chacon y Straub (2014), sección 2.6, p. 56 |
+| Esquema: versionado semántico `vMAYOR.MENOR.PARCHE-etiqueta`. Ejemplos: `v0.1.0-baseline`, `v0.2.0-vertical-slice`, `v0.3.0-sprint2-cierre`. El esquema es una decisión del equipo; no está en la bibliografía de la unidad. | Regla del curso |
+| **Qué se etiqueta:** el cierre de cada Sprint, cada entrega al docente y el MVP del Producto 2. La primera obligatoria es la de cierre del Sprint 2. | Regla del curso |
+| **Quién etiqueta:** el integrante que integra el último pull request del Sprint. | Regla del curso |
+| **Notas de la etiqueta** (en el mensaje `-m` o `-F`): capacidades nuevas, problemas conocidos y requisitos de plataforma. | SWEBOK KA 8, § 6.2, p. 8-14 |
+| **Envío al servidor:** la etiqueta se envía con `git push origin <nombre-de-la-etiqueta>` (o `git push origin --follow-tags`). Un `git push` común no la transfiere. | Chacon y Straub (2014), sección 2.6, pp. 58-59 |
+| Una etiqueta que no está en el servidor no cuenta como evidencia. Se comprueba con `git ls-remote --tags origin`. | Regla del curso |
+
+Ejemplo:
+
+```
+git tag -a v0.3.0-sprint2-cierre -m "Cierre del Sprint 2. Capacidades: ... Problemas conocidos: ... Requisitos: Node.js y MySQL"
+git push origin v0.3.0-sprint2-cierre
+```
+
+---
+
+## 7. Revisión e integración (el tronco sin red)
+
+Todavía no hay pruebas unitarias sistemáticas (Semana 12) ni construcción y prueba automatizadas (Semana 15). Los pull requests ya pasan un análisis estático de SonarQube Cloud, que reporta 0,0 % de cobertura sobre el código nuevo, así que no reemplaza al control de comportamiento. Por eso la red del tronco es la revisión y el control de comportamiento. Regla del curso:
+
+* Todo cambio entra al tronco por un pull request.
+* El pull request lo aprueba un integrante **distinto del autor**. El autor no aprueba ni integra el suyo. El revisor responde en menos de 24 horas.
+* Antes de integrar se ejecuta el control de comportamiento (sección 2) y **su resultado se anota en el pull request**, antes y después.
+* El pull request enlaza el elemento del tablero.
+* Los ajustes de GitHub deben lograr tres efectos: que nadie integre al tronco sin pull request; que el pull request necesite la aprobación de otro integrante; y que nadie pueda reescribir ni borrar el historial del tronco.
+
+---
+
+## 8. Política de dependencias
+
+| Regla | Fuente |
+|---|---|
+| El archivo donde npm declara las dependencias (`src/package.json`) y su archivo de bloqueo van en el control de versiones. | SWEBOK KA 4, § 2.4 (monitoreo de lo que entra) |
+| Cada dependencia se declara con **versión fija**, sin rangos (`^` ni `~`). Las que hoy usan rangos se fijan en un pull request propio. Para fijarlas se sigue la documentación oficial de npm. | SWEBOK KA 4, § 2.4 (propagación de defectos o vulnerabilidades) |
+| Una dependencia nueva entra **solo por pull request** que responde tres preguntas: (1) para qué se necesita y qué se reutiliza con ella, (2) cuál es su licencia, (3) quién la mantiene. | Regla del curso, con apoyo en SWEBOK KA 4, § 2.4 |
+| Las dependencias que no se necesitan se retiran. | SWEBOK KA 4, § 2.4 (evitar las innecesarias) |
+
+---
+
+## 9. Qué se verifica, quién y cómo
+
+| Política | Qué se verifica | Quién | Evidencia |
+|---|---|---|---|
+| Ramas | Ramas abiertas ≤ 5; vida de cada rama integrada ≤ 24 horas; ningún push directo al tronco | Quien integra | Lista de ramas del repositorio y panel de la Semana 4 |
+| Commits | Primera línea ≤ 50 caracteres, en imperativo, con `(#issue)` y cuerpo en los cambios que lo requieren | El revisor | Historial del repositorio |
+| Revisión e integración | Cada pull request integrado tiene un revisor distinto del autor y el control de comportamiento anotado | Quien integra | Cada pull request |
+| Etiquetas | Etiqueta anotada, con notas y presente en el servidor | Quien integra | `git ls-remote --tags origin` |
+| Dependencias | Versión fijada y las tres preguntas respondidas | El revisor | `package.json` y el pull request |
+---
+
+**Referencias.** Chacon, S., y Straub, B. (2014). *Pro Git* (2.ª ed.). Apress. Forsgren, N., Humble, J., y Kim, G. (2018). *Accelerate*. IT Revolution Press. IEEE Computer Society. (2024). *SWEBOK Guide v4.0*.
