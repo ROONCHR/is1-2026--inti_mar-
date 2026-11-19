@@ -5,7 +5,6 @@ const AppError = require('../domain/AppError');
 const CANALES_VALIDOS = ['PRESENCIAL_MESA', 'PRESENCIAL_LLEVAR', 'VIRTUAL_DELIVERY', 'VIRTUAL_RECOJO'];
 const METODOS_PAGO_VALIDOS = ['YAPE_SIMULADO', 'EFECTIVO'];
 const CANALES_VIRTUALES = ['VIRTUAL_DELIVERY', 'VIRTUAL_RECOJO'];
-const faltaOEsMenorAUno = (valor) => !valor || valor < 1;
 const esEnteroPositivo = (valor) => Number.isInteger(valor) && valor >= 1;
 const esCanalVirtual = (canal) => CANALES_VIRTUALES.includes(canal);
 /**
@@ -104,7 +103,7 @@ class PedidoService {
     }
 
     items.forEach((item, idx) => {
-      if (faltaOEsMenorAUno(item.plato_id)) {
+      if (!esEnteroPositivo(item.plato_id)) {
         throw new AppError(400, 'ITEM_INVALIDO', `items[${idx}].plato_id es obligatorio y debe ser >= 1.`);
       }
       if (!esEnteroPositivo(item.cantidad)) {

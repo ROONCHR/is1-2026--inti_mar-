@@ -77,4 +77,9 @@ describe('PedidoService: ciclos TDD', () => {
     await expect(pedidoService.registrarPedido(pedidoValido({ items: [{ plato_id: 12, cantidad: 1.5 }] })))
       .rejects.toMatchObject({ statusCode: 400, codigo: 'ITEM_INVALIDO' });
   });
+
+  test('ciclo 4: rechaza plato_id enviado como texto', async () => {
+    await expect(pedidoService.registrarPedido(pedidoValido({ items: [{ plato_id: '12', cantidad: 1 }] })))
+      .rejects.toMatchObject({ statusCode: 400, codigo: 'ITEM_INVALIDO' });
+  });
 });
