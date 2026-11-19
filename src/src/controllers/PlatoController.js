@@ -25,4 +25,17 @@ async function obtenerPlato(req, res) {
   }
 }
 
-module.exports = { obtenerPlato };
+async function actualizarStock(req, res) {
+  try {
+    const plato = await platoService.actualizarStock(
+      Number(req.params.id),
+      req.body
+    );
+
+    return res.status(200).json(plato);
+  } catch (err) {
+    return responderError(res, err);
+  }
+}
+
+module.exports = { obtenerPlato, actualizarStock };
