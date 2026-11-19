@@ -107,7 +107,7 @@ class PedidoService {
       if (faltaOEsMenorAUno(item.plato_id)) {
         throw new AppError(400, 'ITEM_INVALIDO', `items[${idx}].plato_id es obligatorio y debe ser >= 1.`);
       }
-      if (faltaOEsMenorAUno(item.cantidad)) {
+      if (!esEnteroPositivo(item.cantidad)) {
         throw new AppError(400, 'ITEM_INVALIDO', `items[${idx}].cantidad es obligatorio y debe ser >= 1.`);
       }
     });
