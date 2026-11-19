@@ -64,5 +64,8 @@ describe('PedidoService: comportamiento actual (caracterización)', () => {
 });
 
 describe('PedidoService: ciclos TDD', () => {
-  // aquí van las pruebas de los ciclos
+  test('ciclo 1: rechaza numero_mesa negativo', async () => {
+    await expect(pedidoService.registrarPedido(pedidoValido({ numero_mesa: -3 })))
+      .rejects.toMatchObject({ statusCode: 400, codigo: 'NUMERO_MESA_INVALIDO' });
+  });
 });

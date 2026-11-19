@@ -65,6 +65,9 @@ class PedidoService {
     if (canal_origen === 'PRESENCIAL_MESA' && !numero_mesa) {
       throw new AppError(400, 'NUMERO_MESA_REQUERIDO', 'numero_mesa es obligatorio cuando canal_origen = PRESENCIAL_MESA.');
     }
+    if (canal_origen === 'PRESENCIAL_MESA' && numero_mesa < 1) {
+      throw new AppError(400, 'NUMERO_MESA_INVALIDO', 'numero_mesa debe ser un entero mayor o igual a 1.');
+    }
     if (esCanalVirtual(canal_origen) && !cliente_telefono) {
       throw new AppError(400, 'TELEFONO_REQUERIDO', 'cliente_telefono es obligatorio para pedidos virtuales.');
     }
