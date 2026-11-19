@@ -12,4 +12,16 @@ describe('validarActualizacionStock', () => {
 
   });
 
+  test('ciclo 2: rechaza cantidades negativas', () => {
+
+    expect(() => validarActualizacionStock({
+      nueva_cantidad: -1,
+      estado: 'DISPONIBLE'
+    })).toThrow(expect.objectContaining({
+      statusCode: 400,
+      codigo: 'CANTIDAD_INVALIDA'
+    }));
+
+  });
+
 });
