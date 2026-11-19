@@ -6,6 +6,7 @@ const CANALES_VALIDOS = ['PRESENCIAL_MESA', 'PRESENCIAL_LLEVAR', 'VIRTUAL_DELIVE
 const METODOS_PAGO_VALIDOS = ['YAPE_SIMULADO', 'EFECTIVO'];
 const CANALES_VIRTUALES = ['VIRTUAL_DELIVERY', 'VIRTUAL_RECOJO'];
 const faltaOEsMenorAUno = (valor) => !valor || valor < 1;
+const esEnteroPositivo = (valor) => Number.isInteger(valor) && valor >= 1;
 const esCanalVirtual = (canal) => CANALES_VIRTUALES.includes(canal);
 /**
  * PedidoService (<<Facade>>, SAD v1.0 §5.3 y §5.6).
@@ -65,7 +66,7 @@ class PedidoService {
     if (canal_origen === 'PRESENCIAL_MESA' && !numero_mesa) {
       throw new AppError(400, 'NUMERO_MESA_REQUERIDO', 'numero_mesa es obligatorio cuando canal_origen = PRESENCIAL_MESA.');
     }
-    if (canal_origen === 'PRESENCIAL_MESA' && numero_mesa < 1) {
+    if (canal_origen === 'PRESENCIAL_MESA' && !esEnteroPositivo(numero_mesa)) {
       throw new AppError(400, 'NUMERO_MESA_INVALIDO', 'numero_mesa debe ser un entero mayor o igual a 1.');
     }
     if (esCanalVirtual(canal_origen) && !cliente_telefono) {

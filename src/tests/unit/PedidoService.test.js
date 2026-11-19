@@ -68,4 +68,9 @@ describe('PedidoService: ciclos TDD', () => {
     await expect(pedidoService.registrarPedido(pedidoValido({ numero_mesa: -3 })))
       .rejects.toMatchObject({ statusCode: 400, codigo: 'NUMERO_MESA_INVALIDO' });
   });
+
+  test('ciclo 2: rechaza numero_mesa con decimales', async () => {
+    await expect(pedidoService.registrarPedido(pedidoValido({ numero_mesa: 2.5 })))
+      .rejects.toMatchObject({ statusCode: 400, codigo: 'NUMERO_MESA_INVALIDO' });
+  });
 });
