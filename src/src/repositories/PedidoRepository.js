@@ -1,6 +1,6 @@
 const pool = require('../../db/connection');
 
-const CENTIMOS_POR_SOL = 100;
+const { calcularMontoTotal } = require('../domain/calculoPedido');
 
 function crearErrorDeRepositorio(codigo, mensaje) {
   const error = new Error(mensaje);
@@ -47,7 +47,7 @@ class PedidoRepository {
         pedido.clienteTelefono,
         pedido.direccionEntrega,
         pedido.metodoPago,
-        Math.round(montoTotal * CENTIMOS_POR_SOL) / CENTIMOS_POR_SOL
+        montoTotal
       ]
     );
     return result.insertId;
@@ -86,10 +86,7 @@ class PedidoRepository {
 
       const platosResueltos = await this._reservarPlatos(conn, items);
 
-      const montoTotal = platosResueltos.reduce(
-        (acc, { plato, cantidad }) => acc + Number(plato.precio) * cantidad,
-        0
-      );
+      const montoTotal = calcularMontoTotal(platosResueltos);
 
       const pedidoId = await this._insertarPedido(conn, pedido, montoTotal);
 
