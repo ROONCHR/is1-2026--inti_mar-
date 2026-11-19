@@ -26,3 +26,32 @@ describe('PlatoService.obtenerPlato', () => {
       .rejects.toMatchObject({ statusCode: 400, codigo: 'ID_INVALIDO' });
   });
 });
+
+describe('PlatoService.actualizarStock', () => {
+  test('ciclo 5: actualiza la cantidad y el estado del stock', async () => {
+    const repositorio = {
+      buscarPorId: jest.fn().mockResolvedValue(CEVICHE),
+      actualizarStock: jest.fn().mockResolvedValue({
+        ...CEVICHE,
+        cantidad_disponible: 5,
+        estado_stock: 'DISPONIBLE'
+      })
+    };
+
+    const servicio = new PlatoService(repositorio);
+
+    const plato = await servicio.actualizarStock(12, {
+      nueva_cantidad: 5,
+      estado: 'DISPONIBLE'
+    });
+
+    expect(repositorio.actualizarStock).toHaveBeenCalledWith(
+      12,
+      5,
+      'DISPONIBLE'
+    );
+
+    expect(plato.cantidad_disponible).toBe(5);
+    expect(plato.estado_stock).toBe('DISPONIBLE');
+  });
+});
