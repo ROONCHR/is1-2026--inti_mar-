@@ -24,4 +24,16 @@ describe('validarActualizacionStock', () => {
 
   });
 
+  test('ciclo 3: rechaza estados inválidos', () => {
+
+    expect(() => validarActualizacionStock({
+      nueva_cantidad: 5,
+      estado: 'VENDIDO'
+    })).toThrow(expect.objectContaining({
+      statusCode: 400,
+      codigo: 'ESTADO_INVALIDO'
+    }));
+
+  });
+
 });
