@@ -22,6 +22,14 @@ function validarActualizacionStock(datos) {
     );
   }
 
+  if (nueva_cantidad === 0 && estado === 'DISPONIBLE') {
+    throw new AppError(
+      400,
+      'ESTADO_INCOHERENTE',
+      'Un plato con cantidad cero debe tener estado AGOTADO.'
+    );
+  }
+
 }
 
 module.exports = { validarActualizacionStock };

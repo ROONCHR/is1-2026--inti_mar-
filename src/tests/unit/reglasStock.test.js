@@ -36,4 +36,16 @@ describe('validarActualizacionStock', () => {
 
   });
 
+  test('ciclo 4: rechaza cantidad cero con estado DISPONIBLE', () => {
+
+    expect(() => validarActualizacionStock({
+      nueva_cantidad: 0,
+      estado: 'DISPONIBLE'
+    })).toThrow(expect.objectContaining({
+      statusCode: 400,
+      codigo: 'ESTADO_INCOHERENTE'
+    }));
+
+  });
+
 });
