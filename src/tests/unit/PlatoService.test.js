@@ -19,4 +19,10 @@ describe('PlatoService.obtenerPlato', () => {
     await expect(servicio.obtenerPlato(99))
       .rejects.toMatchObject({ statusCode: 404, codigo: 'PLATO_NO_ENCONTRADO' });
   });
+  
+  test('ciclo 3: responde 400 si el id no es un entero mayor o igual a 1', async () => {
+    const servicio = new PlatoService(repositorioCon(CEVICHE));
+    await expect(servicio.obtenerPlato(0))
+      .rejects.toMatchObject({ statusCode: 400, codigo: 'ID_INVALIDO' });
+  });
 });
