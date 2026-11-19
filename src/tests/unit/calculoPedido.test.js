@@ -11,3 +11,8 @@ test('ciclo 2: suma precio por cantidad de cada plato', () => {
   ];
   expect(calcularMontoTotal(platos)).toBe(95);
 });
+
+test('ciclo 3: redondea el total a céntimos', () => {
+  const platos = [{ plato: { precio: '0.10' }, cantidad: 3 }];
+  expect(calcularMontoTotal(platos)).toBe(0.3);
+});

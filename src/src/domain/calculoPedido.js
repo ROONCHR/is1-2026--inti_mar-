@@ -1,5 +1,8 @@
+const CENTIMOS_POR_SOL = 100;
+
 function calcularMontoTotal(platos) {
-  return platos.reduce((total, { plato, cantidad }) => total + Number(plato.precio) * cantidad, 0);
+  const total = platos.reduce((suma, { plato, cantidad }) => suma + Number(plato.precio) * cantidad, 0);
+  return Math.round(total * CENTIMOS_POR_SOL) / CENTIMOS_POR_SOL;
 }
 
 module.exports = { calcularMontoTotal };
