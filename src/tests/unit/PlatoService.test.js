@@ -13,4 +13,10 @@ describe('PlatoService.obtenerPlato', () => {
     const plato = await servicio.obtenerPlato(12);
     expect(plato).toEqual({ id: 12, nombre: 'Ceviche Mixto', precio: 32.5, estado_stock: 'DISPONIBLE', cantidad_disponible: 10 });
   });
+
+  test('ciclo 2: responde 404 si el plato no existe', async () => {
+    const servicio = new PlatoService(repositorioCon(undefined));
+    await expect(servicio.obtenerPlato(99))
+      .rejects.toMatchObject({ statusCode: 404, codigo: 'PLATO_NO_ENCONTRADO' });
+  });
 });
