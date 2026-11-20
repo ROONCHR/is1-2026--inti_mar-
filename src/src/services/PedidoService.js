@@ -5,7 +5,7 @@ const AppError = require('../domain/AppError');
 const CANALES_VALIDOS = ['PRESENCIAL_MESA', 'PRESENCIAL_LLEVAR', 'VIRTUAL_DELIVERY', 'VIRTUAL_RECOJO'];
 const METODOS_PAGO_VALIDOS = ['YAPE_SIMULADO', 'EFECTIVO'];
 const CANALES_VIRTUALES = ['VIRTUAL_DELIVERY', 'VIRTUAL_RECOJO'];
-const faltaOEsMenorAUno = (valor) => !valor || valor < 1;
+const esEnteroPositivo = (valor) => Number.isInteger(valor) && valor >= 1;
 const esCanalVirtual = (canal) => CANALES_VIRTUALES.includes(canal);
 /**
  * PedidoService (<<Facade>>, SAD v1.0 §5.3 y §5.6).
@@ -68,6 +68,9 @@ class PedidoService {
     if (canal_origen === 'PRESENCIAL_MESA' && !numero_mesa) {
       throw new AppError(400, 'NUMERO_MESA_REQUERIDO', 'numero_mesa es obligatorio cuando canal_origen = PRESENCIAL_MESA.');
     }
+    if (canal_origen === 'PRESENCIAL_MESA' && !esEnteroPositivo(numero_mesa)) {
+      throw new AppError(400, 'NUMERO_MESA_INVALIDO', 'numero_mesa debe ser un entero mayor o igual a 1.');
+    }
     if (esCanalVirtual(canal_origen) && !cliente_telefono) {
       throw new AppError(400, 'TELEFONO_REQUERIDO', 'cliente_telefono es obligatorio para pedidos virtuales.');
     }
@@ -103,10 +106,10 @@ class PedidoService {
     }
 
     items.forEach((item, idx) => {
-      if (faltaOEsMenorAUno(item.plato_id)) {
+      if (!esEnteroPositivo(item.plato_id)) {
         throw new AppError(400, 'ITEM_INVALIDO', `items[${idx}].plato_id es obligatorio y debe ser >= 1.`);
       }
-      if (faltaOEsMenorAUno(item.cantidad)) {
+      if (!esEnteroPositivo(item.cantidad)) {
         throw new AppError(400, 'ITEM_INVALIDO', `items[${idx}].cantidad es obligatorio y debe ser >= 1.`);
       }
     });
