@@ -17,3 +17,33 @@ describe('PedidoService con repositorio inyectado', () => {
     expect(respuesta.pedido_id).toBe(7);
   });
 });
+
+const { PedidoRepository } = require('../../src/repositories/PedidoRepository');
+
+// Pool simulado: responde a cada consulta SQL sin MySQL real
+function poolFalso(stockPorPlato) {
+  const conexion = {
+    beginTransaction: jest.fn(), commit: jest.fn(), rollback: jest.fn(), release: jest.fn(),
+    query: jest.fn(async (sql, params) => {
+      if (sql.startsWith('SELECT * FROM platos')) {
+        const id = params[0];
+        return [[{ id, nombre: `Plato ${id}`, precio: '30.00', estado_stock: 'DISPONIBLE', cantidad_disponible: stockPorPlato[id] }]];
+      }
+      if (sql.includes('INSERT INTO pedidos')) return [{ insertId: 7 }];
+      if (sql.startsWith('SELECT * FROM pedidos')) return [[FILA_GUARDADA]];
+      return [{}];
+    }),
+  };
+  return { conexion, getConnection: jest.fn().mockResolvedValue(conexion) };
+}
+
+describe('PedidoRepository con pool inyectado', () => {
+  test('ciclo 2: registra el pedido con el pool que recibe y confirma la transacción', async () => {
+    const pool = poolFalso({ 15: 5 });
+    const repositorio = new PedidoRepository(pool);
+    const fila = await repositorio.registrarPedidoTransaccional(
+      { canalOrigen: 'PRESENCIAL_LLEVAR', metodoPago: 'EFECTIVO' }, [{ plato_id: 15, cantidad: 2 }]);
+    expect(fila.id).toBe(7);
+    expect(pool.conexion.commit).toHaveBeenCalled();
+  });
+});

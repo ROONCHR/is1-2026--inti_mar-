@@ -14,6 +14,9 @@ function crearErrorDeRepositorio(codigo, mensaje) {
  * directamente del motor de persistencia (patrón Repository, SAD §5.6).
  */
 class PedidoRepository {
+  constructor(poolDeConexiones = pool) {
+  this.pool = poolDeConexiones;
+  }
   /**
    * Bloquea cada plato (FOR UPDATE) y verifica que exista y tenga stock.
    * @returns {Promise<Array<{plato:object, cantidad:number}>>}
@@ -80,7 +83,7 @@ class PedidoRepository {
    *   o 'PLATO_AGOTADO' si no alcanza el stock
    */
   async registrarPedidoTransaccional(pedido, items) {
-    const conn = await pool.getConnection();
+    const conn = await this.pool.getConnection();
     try {
       await conn.beginTransaction();
 
@@ -111,3 +114,4 @@ class PedidoRepository {
 }
 
 module.exports = new PedidoRepository();
+module.exports.PedidoRepository = PedidoRepository;
