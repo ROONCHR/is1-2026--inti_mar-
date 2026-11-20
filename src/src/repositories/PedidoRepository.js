@@ -2,6 +2,18 @@ const pool = require('../../db/connection');
 
 const { calcularMontoTotal } = require('../domain/calculoPedido');
 
+/**
+ * Junta en un solo ítem las cantidades pedidas del mismo plato,
+ * para verificar el stock contra el total pedido.
+ */
+function agruparItemsPorPlato(items) {
+  const cantidades = new Map();
+  for (const { plato_id, cantidad } of items) {
+    cantidades.set(plato_id, (cantidades.get(plato_id) || 0) + cantidad);
+  }
+  return [...cantidades].map(([plato_id, cantidad]) => ({ plato_id, cantidad }));
+}
+
 function crearErrorDeRepositorio(codigo, mensaje) {
   const error = new Error(mensaje);
   error.codigo = codigo;
@@ -14,6 +26,9 @@ function crearErrorDeRepositorio(codigo, mensaje) {
  * directamente del motor de persistencia (patrón Repository, SAD §5.6).
  */
 class PedidoRepository {
+  constructor(poolDeConexiones = pool) {
+    this.pool = poolDeConexiones;
+  }
   /**
    * Bloquea cada plato (FOR UPDATE) y verifica que exista y tenga stock.
    * @returns {Promise<Array<{plato:object, cantidad:number}>>}
@@ -80,19 +95,24 @@ class PedidoRepository {
    *   o 'PLATO_AGOTADO' si no alcanza el stock
    */
   async registrarPedidoTransaccional(pedido, items) {
-    const conn = await pool.getConnection();
+    const conn = await this.pool.getConnection();
     try {
       await conn.beginTransaction();
+      
+      // Se agrupa solo para verificar y descontar el stock del total pedido.
+      const platosReservados = await this._reservarPlatos(conn, agruparItemsPorPlato(items));
+      const platoPorId = new Map(platosReservados.map(({ plato }) => [plato.id, plato]));
 
-      const platosResueltos = await this._reservarPlatos(conn, items);
-
-      const montoTotal = calcularMontoTotal(platosResueltos);
+      const montoTotal = calcularMontoTotal(platosReservados);
 
       const pedidoId = await this._insertarPedido(conn, pedido, montoTotal);
 
-      for (const { plato, cantidad } of platosResueltos) {
-        await this._insertarItem(conn, pedidoId, plato, cantidad);
+      // Los INSERT conservan una fila por cada ítem pedido.
+      for (const { plato_id, cantidad } of items) {
+        await this._insertarItem(conn, pedidoId, platoPorId.get(plato_id), cantidad);
+      }
 
+      for (const { plato, cantidad } of platosReservados) {
         await this._descontarStock(conn, plato, cantidad);
       }
 
@@ -111,3 +131,4 @@ class PedidoRepository {
 }
 
 module.exports = new PedidoRepository();
+module.exports.PedidoRepository = PedidoRepository;
