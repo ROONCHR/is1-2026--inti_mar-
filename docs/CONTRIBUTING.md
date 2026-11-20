@@ -103,7 +103,7 @@ git push origin v0.3.0-sprint2-cierre
 
 ## 7. Revisión e integración (el tronco sin red)
 
-Todavía no hay pruebas unitarias sistemáticas (Semana 12) ni construcción y prueba automatizadas (Semana 15). Los pull requests ya pasan un análisis estático de SonarQube Cloud, que reporta 0,0 % de cobertura sobre el código nuevo, así que no reemplaza al control de comportamiento. Por eso la red del tronco es la revisión y el control de comportamiento. Regla del curso:
+Desde la Semana 12 la suite unitaria se ejecuta con `npx jest tests/unit` antes de integrar, pero todavía no hay construcción y prueba automatizadas (Semana 15). Los pull requests ya pasan un análisis estático de SonarQube Cloud, que reporta 0,0 % de cobertura sobre el código nuevo, así que no reemplaza al control de comportamiento. Por eso la red del tronco es la revisión y el control de comportamiento. Regla del curso:
 
 * Todo cambio entra al tronco por un pull request.
 * El pull request lo aprueba un integrante **distinto del autor**. El autor no aprueba ni integra el suyo. El revisor responde en menos de 24 horas.
@@ -134,5 +134,16 @@ Todavía no hay pruebas unitarias sistemáticas (Semana 12) ni construcción y p
 | Etiquetas | Etiqueta anotada, con notas y presente en el servidor | Quien integra | `git ls-remote --tags origin` |
 | Dependencias | Versión fijada y las tres preguntas respondidas | El revisor | `package.json` y el pull request |
 ---
+## 10. Política de pruebas
 
-**Referencias.** Chacon, S., y Straub, B. (2014). *Pro Git* (2.ª ed.). Apress. Forsgren, N., Humble, J., y Kim, G. (2018). *Accelerate*. IT Revolution Press. IEEE Computer Society. (2024). *SWEBOK Guide v4.0*.
+| Elemento | Decisión del equipo | Fuente |
+| --- | --- | --- |
+| Marco, herramienta y orden de la suite | Jest 29.7.0 con su cobertura integrada. Suite unitaria: `npx jest tests/unit` desde `src/`. Cobertura: `npx jest tests/unit --coverage --collectCoverageFrom="src/**/*.js"` | Documentación oficial de Jest |
+| Dónde viven las pruebas | Pruebas unitarias en `src/tests/unit/`, un archivo por módulo (`NombreModulo.test.js`). Las de integración siguen en `src/tests/` | Decisión del equipo |
+| Pruebas en cada pull request | Todo pull request con lógica nueva del núcleo trae sus pruebas, escritas antes del código y vistas fallar | Regla del curso |
+| Suite antes de integrar | Quien integra ejecuta la suite completa, todas las pruebas pasan y su salida se anota en el pull request | Beck (2002), integración limpia |
+| Pruebas comentadas o borradas | Prohibido comentar, saltar o borrar una prueba para que la suite pase | Beck (2002) |
+| Aislamiento | Ninguna prueba unitaria usa la base de datos real: el repositorio se reemplaza con `jest.mock` | Martin (2008), F.I.R.S.T. |
+| Quién lo verifica | El revisor del pull request | Decisión del equipo |
+
+**Referencias.** Beck, K. (2002). *Test-driven development: By example*. Addison-Wesley. Chacon, S., y Straub, B. (2014). *Pro Git* (2.ª ed.). Apress. Forsgren, N., Humble, J., y Kim, G. (2018). *Accelerate*. IT Revolution Press. IEEE Computer Society. (2024). *SWEBOK Guide v4.0*. Martin, R. C. (2008). *Clean code: A handbook of agile software craftsmanship*. Prentice Hall.
