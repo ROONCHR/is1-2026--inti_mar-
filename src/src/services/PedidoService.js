@@ -14,7 +14,7 @@ const esCanalVirtual = (canal) => CANALES_VIRTUALES.includes(canal);
  */
 class PedidoService {
     constructor(repositorio = pedidoRepository) {
-    this.pedidoRepository = repositorio;
+      this.pedidoRepository = repositorio;
   }
   /**
    * @param {object} pedidoRequest cuerpo recibido según el schema PedidoRequest

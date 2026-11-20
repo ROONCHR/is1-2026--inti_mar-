@@ -27,7 +27,7 @@ function crearErrorDeRepositorio(codigo, mensaje) {
  */
 class PedidoRepository {
   constructor(poolDeConexiones = pool) {
-  this.pool = poolDeConexiones;
+    this.pool = poolDeConexiones;
   }
   /**
    * Bloquea cada plato (FOR UPDATE) y verifica que exista y tenga stock.
@@ -98,16 +98,21 @@ class PedidoRepository {
     const conn = await this.pool.getConnection();
     try {
       await conn.beginTransaction();
+      
+      // Se agrupa solo para verificar y descontar el stock del total pedido.
+      const platosReservados = await this._reservarPlatos(conn, agruparItemsPorPlato(items));
+      const platoPorId = new Map(platosReservados.map(({ plato }) => [plato.id, plato]));
 
-      const platosResueltos = await this._reservarPlatos(conn, agruparItemsPorPlato(items));
-
-      const montoTotal = calcularMontoTotal(platosResueltos);
+      const montoTotal = calcularMontoTotal(platosReservados);
 
       const pedidoId = await this._insertarPedido(conn, pedido, montoTotal);
 
-      for (const { plato, cantidad } of platosResueltos) {
-        await this._insertarItem(conn, pedidoId, plato, cantidad);
+      // Los INSERT conservan una fila por cada ítem pedido.
+      for (const { plato_id, cantidad } of items) {
+        await this._insertarItem(conn, pedidoId, platoPorId.get(plato_id), cantidad);
+      }
 
+      for (const { plato, cantidad } of platosReservados) {
         await this._descontarStock(conn, plato, cantidad);
       }
 

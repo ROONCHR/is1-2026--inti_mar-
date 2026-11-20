@@ -45,6 +45,8 @@ describe('PedidoRepository con pool inyectado', () => {
       { canalOrigen: 'PRESENCIAL_LLEVAR', metodoPago: 'EFECTIVO' }, [{ plato_id: 15, cantidad: 2 }]);
     expect(fila.id).toBe(7);
     expect(pool.conexion.commit).toHaveBeenCalled();
+    const insertPedido = pool.conexion.query.mock.calls.find(([sql]) => sql.includes('INSERT INTO pedidos'));
+    expect(insertPedido[1]).toContain(60);
   });
 });
 
@@ -56,5 +58,19 @@ describe('PedidoRepository: stock de un plato repetido', () => {
     await expect(repositorio.registrarPedidoTransaccional(
       { canalOrigen: 'PRESENCIAL_LLEVAR', metodoPago: 'EFECTIVO' }, items))
       .rejects.toMatchObject({ codigo: 'PLATO_AGOTADO' });
+    expect(pool.conexion.rollback).toHaveBeenCalled();
+  });
+});
+
+describe('PedidoRepository: detalle de un plato repetido', () => {
+  test('ciclo 4: guarda una fila por cada ítem pedido aunque el plato se repita', async () => {
+    const pool = poolFalso({ 15: 10 });
+    const repositorio = new PedidoRepository(pool);
+    const items = [{ plato_id: 15, cantidad: 3 }, { plato_id: 15, cantidad: 3 }];
+    await repositorio.registrarPedidoTransaccional(
+      { canalOrigen: 'PRESENCIAL_LLEVAR', metodoPago: 'EFECTIVO' }, items);
+    const insertsDeItems = pool.conexion.query.mock.calls
+      .filter(([sql]) => sql.includes('INSERT INTO pedido_items'));
+    expect(insertsDeItems).toHaveLength(2);
   });
 });
