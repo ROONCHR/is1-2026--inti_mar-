@@ -13,6 +13,9 @@ const esCanalVirtual = (canal) => CANALES_VIRTUALES.includes(canal);
  * verificación de stock (RF-007.3) y la persistencia transaccional en MySQL.
  */
 class PedidoService {
+    constructor(repositorio = pedidoRepository) {
+    this.pedidoRepository = repositorio;
+  }
   /**
    * @param {object} pedidoRequest cuerpo recibido según el schema PedidoRequest
    * @returns {Promise<object>} PedidoResponse
@@ -27,7 +30,7 @@ class PedidoService {
     try {
       // Verificación de stock (RF-007.3) + persistencia, en una sola
       // transacción MySQL con SELECT...FOR UPDATE (ADR-003).
-      const filaGuardada = await pedidoRepository.registrarPedidoTransaccional(pedidoBorrador, pedidoRequest.items);
+      const filaGuardada = await this.pedidoRepository.registrarPedidoTransaccional(pedidoBorrador, pedidoRequest.items);
       return Pedido.fromRow(filaGuardada).toResponse();
 
     } catch (err) {
@@ -111,3 +114,4 @@ class PedidoService {
 }
 
 module.exports = new PedidoService();
+module.exports.PedidoService = PedidoService;
