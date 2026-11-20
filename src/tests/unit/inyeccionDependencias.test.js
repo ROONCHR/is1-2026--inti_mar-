@@ -47,3 +47,14 @@ describe('PedidoRepository con pool inyectado', () => {
     expect(pool.conexion.commit).toHaveBeenCalled();
   });
 });
+
+describe('PedidoRepository: stock de un plato repetido', () => {
+  test('ciclo 3: suma las cantidades del mismo plato al verificar el stock', async () => {
+    const pool = poolFalso({ 15: 5 });
+    const repositorio = new PedidoRepository(pool);
+    const items = [{ plato_id: 15, cantidad: 3 }, { plato_id: 15, cantidad: 3 }];
+    await expect(repositorio.registrarPedidoTransaccional(
+      { canalOrigen: 'PRESENCIAL_LLEVAR', metodoPago: 'EFECTIVO' }, items))
+      .rejects.toMatchObject({ codigo: 'PLATO_AGOTADO' });
+  });
+});

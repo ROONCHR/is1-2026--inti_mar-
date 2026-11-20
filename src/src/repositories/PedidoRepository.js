@@ -2,6 +2,18 @@ const pool = require('../../db/connection');
 
 const { calcularMontoTotal } = require('../domain/calculoPedido');
 
+/**
+ * Junta en un solo ítem las cantidades pedidas del mismo plato,
+ * para verificar el stock contra el total pedido.
+ */
+function agruparItemsPorPlato(items) {
+  const cantidades = new Map();
+  for (const { plato_id, cantidad } of items) {
+    cantidades.set(plato_id, (cantidades.get(plato_id) || 0) + cantidad);
+  }
+  return [...cantidades].map(([plato_id, cantidad]) => ({ plato_id, cantidad }));
+}
+
 function crearErrorDeRepositorio(codigo, mensaje) {
   const error = new Error(mensaje);
   error.codigo = codigo;
@@ -87,7 +99,7 @@ class PedidoRepository {
     try {
       await conn.beginTransaction();
 
-      const platosResueltos = await this._reservarPlatos(conn, items);
+      const platosResueltos = await this._reservarPlatos(conn, agruparItemsPorPlato(items));
 
       const montoTotal = calcularMontoTotal(platosResueltos);
 
