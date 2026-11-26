@@ -1,6 +1,11 @@
+// Carga src/.env si existe (desarrollo local). En un contenedor no hay
+// archivo .env: las variables llegan del entorno de ejecución (factor III).
+require('dotenv').config();
+
 const express = require('express');
 const platoRoutes = require('./routes/platoRoutes');
 const pedidoRoutes = require('./routes/pedidoRoutes');
+const { leerConfiguracionBD, leerPuertoHttp } = require('./config/configuracion');
 
 const app = express();
 app.disable('x-powered-by');
@@ -13,7 +18,9 @@ app.use('/api', pedidoRoutes);
 // Arranca el servidor solo si este archivo se ejecuta directamente
 // (evita levantar un puerto real durante las pruebas con supertest).
 if (require.main === module) {
-  const PORT = process.env.PORT || 8080;
+  // Falla al arrancar, y no en la primera petición, si falta configuración.
+  leerConfiguracionBD();
+  const PORT = leerPuertoHttp();
   app.listen(PORT, () => {
     console.log(`INTIMAR API escuchando en http://localhost:${PORT}/api`);
   });
