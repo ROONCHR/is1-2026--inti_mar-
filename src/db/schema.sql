@@ -1,10 +1,7 @@
--- Base de datos del Sistema de Pedidos INTIMAR (SAD v1.0, §5.7)
--- Ejecutar este script una vez en MySQL Workbench, o mediante `npm run db:setup`.
-
-CREATE DATABASE IF NOT EXISTS intimar_db
-  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
-USE intimar_db;
+-- Tablas del Sistema de Pedidos INTIMAR (SAD v1.0, §5.7)
+-- Se ejecuta con `npm run db:setup`, que crea la base indicada en DB_NAME
+-- y la selecciona antes de correr este script (factor III: el nombre de la
+-- base no se fija aquí). En MySQL Workbench, selecciona primero la base.
 
 DROP TABLE IF EXISTS pedido_items;
 DROP TABLE IF EXISTS pedidos;
