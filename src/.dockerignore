@@ -1,0 +1,10 @@
+.env
+.env.*
+node_modules
+tests
+coverage
+pedido-prueba.json
+README.md
+.gitignore
+Dockerfile
+.dockerignore
