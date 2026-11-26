@@ -83,3 +83,18 @@ describe('PedidoService: ciclos TDD', () => {
       .rejects.toMatchObject({ statusCode: 400, codigo: 'ITEM_INVALIDO' });
   });
 });
+
+describe('PedidoService: error inesperado del repositorio (error escondido)', () => {
+  test('ciclo 5: envuelve el error con la operación y el canal, y conserva la causa', async () => {
+    const causa = Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:3306'), { code: 'ECONNREFUSED' });
+    pedidoRepository.registrarPedidoTransaccional.mockRejectedValueOnce(causa);
+
+    const fallo = pedidoService.registrarPedido(pedidoValido());
+
+    await expect(fallo).rejects.toMatchObject({
+      codigo: 'ERROR_REGISTRANDO_PEDIDO',
+      message: expect.stringMatching(/registrarPedido.*PRESENCIAL_MESA.*1 ítem/),
+      cause: causa,
+    });
+  });
+});
