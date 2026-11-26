@@ -1,2 +1,4 @@
 .env
-node\_modules/
+.env.*
+!.env.example
+node_modules/

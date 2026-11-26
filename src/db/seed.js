@@ -1,27 +1,30 @@
 /**
- * Ejecuta db/schema.sql contra el servidor MySQL configurado en .env.
+ * Proceso de administración puntual (factor XII): crea la base de datos
+ * indicada en DB_NAME y ejecuta db/schema.sql con los datos semilla.
  * Uso: npm run db:setup
- * Crea la base de datos si no existe y la deja con los datos semilla.
+ * La configuración se lee del entorno (factor III), sin valores por defecto.
  */
+require('dotenv').config();
+
 const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
-require('dotenv').config();
+const { leerConfiguracionBD } = require('../src/config/configuracion');
 
 async function main() {
+  const { database, ...servidor } = leerConfiguracionBD();
   const sql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
 
-  const connection = await mysql.createConnection({
-    host: process.env.DB_HOST || 'localhost',
-    port: process.env.DB_PORT || 3306,
-    user: process.env.DB_USER || 'root',
-    password: process.env.DB_PASSWORD || '',
-    multipleStatements: true
-  });
+  const connection = await mysql.createConnection({ ...servidor, multipleStatements: true });
 
   console.log('Conectado a MySQL. Ejecutando schema.sql...');
+  await connection.query(
+    `CREATE DATABASE IF NOT EXISTS ${mysql.escapeId(database)}
+       CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+  );
+  await connection.query(`USE ${mysql.escapeId(database)}`);
   await connection.query(sql);
-  console.log('Base de datos "intimar_db" creada/actualizada con datos semilla.');
+  console.log(`Base de datos "${database}" creada/actualizada con datos semilla.`);
 
   await connection.end();
 }
