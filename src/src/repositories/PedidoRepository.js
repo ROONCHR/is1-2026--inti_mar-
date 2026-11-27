@@ -84,6 +84,19 @@ class PedidoRepository {
     );
   }
   /**
+   * Deshace la transacción. Si el rollback también falla, ese error se
+   * adjunta al original en vez de reemplazarlo: el que sube sigue siendo
+   * la causa real (SWEBOK KA 4, § 4.5: no esconder la excepción).
+   */
+  async _deshacerSinPerderElError(conn, errorOriginal) {
+    try {
+      await conn.rollback();
+    } catch (errorDeRollback) {
+      errorOriginal.errorDeRollback = errorDeRollback;
+    }
+  }
+
+  /**
    * Verifica stock y descuenta cantidad, y guarda el pedido completo,
    * todo dentro de UNA transacción con bloqueo de filas (SELECT ... FOR UPDATE),
    * tal como lo especifica el ADR-003 del SAD para evitar condiciones de
@@ -98,7 +111,7 @@ class PedidoRepository {
     const conn = await this.pool.getConnection();
     try {
       await conn.beginTransaction();
-      
+
       // Se agrupa solo para verificar y descontar el stock del total pedido.
       const platosReservados = await this._reservarPlatos(conn, agruparItemsPorPlato(items));
       const platoPorId = new Map(platosReservados.map(({ plato }) => [plato.id, plato]));
@@ -122,7 +135,7 @@ class PedidoRepository {
       return pedidoRows[0];
 
     } catch (err) {
-      await conn.rollback();
+      await this._deshacerSinPerderElError(conn, err);
       throw err;
     } finally {
       conn.release();
@@ -132,3 +145,4 @@ class PedidoRepository {
 
 module.exports = new PedidoRepository();
 module.exports.PedidoRepository = PedidoRepository;
+
