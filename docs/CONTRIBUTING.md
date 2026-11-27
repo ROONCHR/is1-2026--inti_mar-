@@ -161,4 +161,18 @@ Desde la Semana 12 la suite unitaria se ejecuta con `npx jest tests/unit` antes 
 | Cómo se corrige un error | Primero la prueba que fuerza el error (rojo), después la corrección (verde) | Martin (2008), cap. 7, pp. 105-106 |
 | Quién lo verifica | El revisor del pull request | Decisión del equipo |
 
+---
+## 12. Política de configuración y secretos
+
+| Elemento | Regla del equipo | Fuente |
+| --- | --- | --- |
+| Qué es configuración | Todo lo que cambia entre despliegues: `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` y `PORT`. El enrutamiento y el tamaño del pool son configuración interna y quedan en el código | Wiggins (2017), factor III |
+| Dónde vive la plantilla | `src/.env.example`: solo nombres, significado, si es secreto y un ejemplo inofensivo. Nunca valores reales | Wiggins (2017), factor III; guía S14, apartado 3 |
+| Cómo se lee | Solo `src/src/config/configuracion.js` lee `process.env`. Sin valores por defecto: si falta una variable, el proceso no arranca y el mensaje nombra la variable, nunca su valor | Wiggins (2017), factor III |
+| Qué archivos locales no se versionan | `.env` y `.env.*` (excepto `.env.example`), en `src/.gitignore`; también quedan fuera de la imagen por `src/.dockerignore` | Wiggins (2017), factor III |
+| Secretos en el repositorio o en la imagen | Prohibidos: ni en el código, ni en el historial, ni en la imagen. La imagen recibe la configuración al ejecutarse (`docker run --env-file`) | Guía S14, apartado 3; Wiggins (2017), factor V |
+| Usuario de la base | Cada integrante usa un usuario propio para la aplicación (`intimar_app`), nunca `root` | Decisión del equipo |
+| Qué se hace si un secreto entra | Se considera expuesto: se cambia en el servicio que lo emitió (`ALTER USER` en MySQL) y se deja constancia en el issue. Borrar el archivo no basta | Guía S14, apartado 3 (regla del secreto expuesto) |
+| Quién lo verifica | El revisor del pull request aplica la prueba de fuego a cada cambio que toca configuración | Decisión del equipo |
+
 **Referencias.** Beck, K. (2002). *Test-driven development: By example*. Addison-Wesley. Chacon, S., y Straub, B. (2014). *Pro Git* (2.ª ed.). Apress. Forsgren, N., Humble, J., y Kim, G. (2018). *Accelerate*. IT Revolution Press. IEEE Computer Society. (2024). *SWEBOK Guide v4.0*. Martin, R. C. (2008). *Clean code: A handbook of agile software craftsmanship*. Prentice Hall.
