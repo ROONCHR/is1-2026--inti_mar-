@@ -15,7 +15,12 @@ describe('PlatoService.obtenerPlato', () => {
   });
 
   test('ciclo 2: responde 404 si el plato no existe', async () => {
-    const servicio = new PlatoService(repositorioCon(undefined));
+  // El repositorio ya no devuelve undefined: lanza PLATO_NO_ENCONTRADO (Clean Code, p. 110)
+  const repositorio = {
+    buscarPorId: jest.fn().mockRejectedValue(
+      Object.assign(new Error('El plato con id 99 no existe.'), { codigo: 'PLATO_NO_ENCONTRADO' }))
+    };
+    const servicio = new PlatoService(repositorio);
     await expect(servicio.obtenerPlato(99))
       .rejects.toMatchObject({ statusCode: 404, codigo: 'PLATO_NO_ENCONTRADO' });
   });
