@@ -146,4 +146,19 @@ Desde la Semana 12 la suite unitaria se ejecuta con `npx jest tests/unit` antes 
 | Aislamiento | Ninguna prueba unitaria usa la base de datos real: el repositorio se reemplaza con `jest.mock` | Martin (2008), F.I.R.S.T. |
 | Quién lo verifica | El revisor del pull request | Decisión del equipo |
 
+---
+## 11. Política de manejo de errores
+
+| Elemento | Regla del equipo | Fuente |
+| --- | --- | --- |
+| Cómo se comunica un error | Con una excepción, nunca con un código de retorno ni devolviendo `null` o `undefined`. Los errores del contrato OpenAPI usan `AppError` (código HTTP y `codigo`); los repositorios lanzan `Error` con la propiedad `codigo` y el servicio lo traduce | Martin (2008), cap. 7, pp. 104 y 110 |
+| Qué contexto lleva el mensaje | Qué operación falló, con qué entrada (ids, canal, cantidad de ítems) y sobre qué dato. Nunca credenciales ni datos personales (teléfono, dirección) | Martin (2008), cap. 7, p. 107; SWEBOK KA 4, § 4.5 |
+| Excepciones de bibliotecas externas (`mysql2`) | Se capturan en el repositorio o el servicio y se traducen (`PLATO_NO_ENCONTRADO` → 404) o se envuelven con la operación, conservando el original en `cause` | Martin (2008), cap. 7, p. 108 |
+| Bloque de captura vacío | Prohibido. Todo `catch` traduce, envuelve, registra o vuelve a lanzar el error | SWEBOK KA 4, § 4.5, p. 4-11 |
+| Error que falla al deshacer | Si un `rollback` también falla, su error se adjunta al original; nunca lo reemplaza | SWEBOK KA 4, § 4.5 (no esconder la excepción) |
+| Qué se escribe al flujo de eventos | El error inesperado se registra una sola vez, en el controller, con `registroEventos.error(operacion, err, contexto)`: una línea JSON en la salida estándar | Wiggins (2017), factor XI; guía S14, apartado 5 |
+| Funciones que no devuelven nulo | `PlatoRepository.buscarPorId` y `actualizarStock` lanzan `PLATO_NO_ENCONTRADO`; `calcularMontoTotal` lanza `PRECIO_INVALIDO`; `leerConfiguracionBD` y `leerPuertoHttp` lanzan si falta una variable | Martin (2008), cap. 7, pp. 110-111 |
+| Cómo se corrige un error | Primero la prueba que fuerza el error (rojo), después la corrección (verde) | Martin (2008), cap. 7, pp. 105-106 |
+| Quién lo verifica | El revisor del pull request | Decisión del equipo |
+
 **Referencias.** Beck, K. (2002). *Test-driven development: By example*. Addison-Wesley. Chacon, S., y Straub, B. (2014). *Pro Git* (2.ª ed.). Apress. Forsgren, N., Humble, J., y Kim, G. (2018). *Accelerate*. IT Revolution Press. IEEE Computer Society. (2024). *SWEBOK Guide v4.0*. Martin, R. C. (2008). *Clean code: A handbook of agile software craftsmanship*. Prentice Hall.
