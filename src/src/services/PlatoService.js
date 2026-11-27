@@ -27,11 +27,15 @@ class PlatoService {
 
     await this._buscarPlato(id);
 
-    return this.platoRepository.actualizarStock(
-      id,
-      datos.nueva_cantidad,
-      datos.estado
-    );
+    try {
+      return await this.platoRepository.actualizarStock(
+        id,
+        datos.nueva_cantidad,
+        datos.estado
+      );
+    } catch (err) {
+      throw this._traducirNoEncontrado(err);
+    }
   }
 
   /**
@@ -42,11 +46,15 @@ class PlatoService {
     try {
       return await this.platoRepository.buscarPorId(id);
     } catch (err) {
-      if (err.codigo === 'PLATO_NO_ENCONTRADO') {
-        throw new AppError(404, 'PLATO_NO_ENCONTRADO', err.message);
-      }
-      throw err;
+      throw this._traducirNoEncontrado(err);
     }
+  }
+
+  _traducirNoEncontrado(err) {
+    if (err.codigo === 'PLATO_NO_ENCONTRADO') {
+      return new AppError(404, 'PLATO_NO_ENCONTRADO', err.message);
+    }
+    return err;
   }
 }
 

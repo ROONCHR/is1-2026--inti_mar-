@@ -27,11 +27,17 @@ class PlatoRepository {
     return rows[0];
   }
 
+  /**
+   * @throws {Error} con código 'PLATO_NO_ENCONTRADO' si el UPDATE no encontró el plato
+   */
   async actualizarStock(id, nueva_cantidad, estado) {
-    await this.pool.query(
+    const [resultado] = await this.pool.query(
       'UPDATE platos SET cantidad_disponible = ?, estado_stock = ? WHERE id = ?',
       [nueva_cantidad, estado, id]
     );
+    if (resultado.affectedRows === 0) {
+      throw crearErrorDeRepositorio('PLATO_NO_ENCONTRADO', `El plato con id ${id} no existe.`);
+    }
 
     return this.buscarPorId(id);
   }
