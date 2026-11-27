@@ -23,8 +23,8 @@ class PedidoService {
    */
   async registrarPedido(pedidoRequest) {
     this._validarCamposObligatorios(pedidoRequest);
-    this._validarDatosPorCanal(pedidoRequest); 
-    
+    this._validarDatosPorCanal(pedidoRequest);
+
     const pedidoBorrador = this._construirBorrador(pedidoRequest);
 
     try {
@@ -34,10 +34,10 @@ class PedidoService {
       return Pedido.fromRow(filaGuardada).toResponse();
 
     } catch (err) {
-      throw this._traducirErrorDeRepositorio(err);
+      throw this._traducirErrorDeRepositorio(err, pedidoRequest);
     }
   }
-  
+
   _construirBorrador({ canal_origen, numero_mesa, cliente_telefono, direccion_entrega, metodo_pago, items }) {
     return new Pedido({
       canalOrigen: canal_origen,
@@ -49,21 +49,35 @@ class PedidoService {
       montoTotal: 0
     });
   }
-  
+
   /**
    * Convierte los errores conocidos del repositorio en AppError.
-   * Los inesperados (BD) pasan sin cambios: el controller responde 500.
+   * Los inesperados (BD) se envuelven con el contexto de la operación,
+   * sin datos personales, y el controller responde 500.
    */
-  _traducirErrorDeRepositorio(err) {
+  _traducirErrorDeRepositorio(err, { canal_origen, items }) {
     if (err.codigo === 'PLATO_AGOTADO') {
       return new AppError(409, 'PLATO_AGOTADO', err.message);
     }
     if (err.codigo === 'PLATO_NO_ENCONTRADO') {
       return new AppError(400, 'PLATO_NO_ENCONTRADO', err.message);
     }
-    return err;
+    return this._envolverErrorInesperado(err, canal_origen, items.length);
   }
-  
+
+  /**
+   * Da contexto a la excepción (Martin, 2008, cap. 7, p. 107): qué operación
+   * falló y con qué entrada, conservando el error original en `cause`.
+   */
+  _envolverErrorInesperado(causa, canal, cantidadItems) {
+    const error = new Error(
+      `registrarPedido falló (canal ${canal}, ${cantidadItems} ítem(s)): ${causa.message}`,
+      { cause: causa }
+    );
+    error.codigo = 'ERROR_REGISTRANDO_PEDIDO';
+    return error;
+  }
+
   _validarDatosPorCanal({ canal_origen, numero_mesa, cliente_telefono, direccion_entrega }) {
     if (canal_origen === 'PRESENCIAL_MESA' && !numero_mesa) {
       throw new AppError(400, 'NUMERO_MESA_REQUERIDO', 'numero_mesa es obligatorio cuando canal_origen = PRESENCIAL_MESA.');
@@ -78,7 +92,7 @@ class PedidoService {
       throw new AppError(400, 'DIRECCION_REQUERIDA', 'direccion_entrega es obligatoria cuando canal_origen = VIRTUAL_DELIVERY.');
     }
   }
-  
+
   _validarCamposObligatorios(body) {
     this._validarCuerpo(body);
     this._validarCanalYPago(body);
