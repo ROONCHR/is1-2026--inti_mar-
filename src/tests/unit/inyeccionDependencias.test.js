@@ -74,3 +74,24 @@ describe('PedidoRepository: detalle de un plato repetido', () => {
     expect(insertsDeItems).toHaveLength(2);
   });
 });
+
+describe('PedidoRepository: el rollback también falla (error escondido)', () => {
+  test('ciclo 5: si el rollback falla, el error que sube es el original y lleva el del rollback adjunto', async () => {
+    const errorOriginal = new Error('Deadlock found when trying to get lock');
+    const errorRollback = new Error('Connection lost: The server closed the connection.');
+    const conexion = {
+      beginTransaction: jest.fn(), commit: jest.fn(), release: jest.fn(),
+      query: jest.fn().mockRejectedValue(errorOriginal),
+      rollback: jest.fn().mockRejectedValue(errorRollback),
+    };
+    const repositorio = new PedidoRepository({ getConnection: jest.fn().mockResolvedValue(conexion) });
+
+    const fallo = repositorio.registrarPedidoTransaccional(
+      { canalOrigen: 'PRESENCIAL_LLEVAR', metodoPago: 'EFECTIVO' }, [{ plato_id: 15, cantidad: 1 }]);
+
+    await expect(fallo).rejects.toBe(errorOriginal);
+    expect(errorOriginal.errorDeRollback).toBe(errorRollback);
+    expect(conexion.release).toHaveBeenCalled();
+  });
+});
+
