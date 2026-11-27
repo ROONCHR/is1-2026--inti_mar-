@@ -21,3 +21,16 @@ describe('PlatoRepository.buscarPorId (error escondido: valor nulo devuelto)', (
     });
   });
 });
+
+describe('PlatoRepository.actualizarStock (error escondido: retorno que nadie revisa)', () => {
+  test('ciclo 3: si el UPDATE no afectó ninguna fila lanza PLATO_NO_ENCONTRADO y no vuelve a consultar', async () => {
+    const pool = { query: jest.fn().mockResolvedValue([{ affectedRows: 0 }]) };
+    const repositorio = new PlatoRepository(pool);
+
+    await expect(repositorio.actualizarStock(99, 5, 'DISPONIBLE')).rejects.toMatchObject({
+      codigo: 'PLATO_NO_ENCONTRADO',
+      message: expect.stringContaining('99'),
+    });
+    expect(pool.query).toHaveBeenCalledTimes(1);
+  });
+});
