@@ -7,6 +7,8 @@ const platoRoutes = require('./routes/platoRoutes');
 const pedidoRoutes = require('./routes/pedidoRoutes');
 const { leerConfiguracionBD, leerPuertoHttp } = require('./config/configuracion');
 const registro = require('./registro/registroEventos');
+const pool = require('../db/connection');
+const { registrarApagadoElegante } = require('./servidor/apagadoElegante');
 
 const app = express();
 app.disable('x-powered-by');
@@ -22,9 +24,14 @@ if (require.main === module) {
   // Falla al arrancar, y no en la primera petición, si falta configuración.
   leerConfiguracionBD();
   const PORT = leerPuertoHttp();
-  app.listen(PORT, () => {
+  const servidor = app.listen(PORT, () => {
     registro.info('arranque', 'escuchando', { puerto: PORT });
   });
+  servidor.on('error', (err) => {
+    registro.error('arranque', err, { puerto: PORT });
+    process.exit(1);
+  });
+  registrarApagadoElegante({ servidor, pool, registro });
 }
 
 module.exports = app;
