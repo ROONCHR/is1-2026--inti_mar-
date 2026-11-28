@@ -6,6 +6,7 @@ const express = require('express');
 const platoRoutes = require('./routes/platoRoutes');
 const pedidoRoutes = require('./routes/pedidoRoutes');
 const { leerConfiguracionBD, leerPuertoHttp } = require('./config/configuracion');
+const registro = require('./registro/registroEventos');
 
 const app = express();
 app.disable('x-powered-by');
@@ -22,7 +23,7 @@ if (require.main === module) {
   leerConfiguracionBD();
   const PORT = leerPuertoHttp();
   app.listen(PORT, () => {
-    console.log(`INTIMAR API escuchando en http://localhost:${PORT}/api`);
+    registro.info('arranque', 'escuchando', { puerto: PORT });
   });
 }
 

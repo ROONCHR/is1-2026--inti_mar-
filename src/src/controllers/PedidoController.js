@@ -1,5 +1,6 @@
 const pedidoService = require('../services/PedidoService');
 const AppError = require('../domain/AppError');
+const registro = require('../registro/registroEventos');
 
 /**
  * PedidoController (SAD v1.0 §5.3, API Layer).
@@ -15,8 +16,9 @@ async function crearPedido(req, res) {
     if (err instanceof AppError) {
       return res.status(err.statusCode).json(err.toErrorResponse());
     }
-    // Error no controlado: no debe filtrar detalles internos al cliente.
-    console.error('[PedidoController] Error inesperado:', err);
+    // Error no controlado: se registra con contexto (sin datos personales)
+    // y no se filtran detalles internos al cliente.
+    registro.error('crearPedido', err, { canal_origen: req.body?.canal_origen });
     return res.status(500).json({
       codigo: 'ERROR_INTERNO',
       mensaje: 'Ocurrió un error inesperado al procesar el pedido.',
@@ -26,3 +28,4 @@ async function crearPedido(req, res) {
 }
 
 module.exports = { crearPedido };
+

@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
 const { leerConfiguracionBD } = require('../src/config/configuracion');
+const registro = require('../src/registro/registroEventos');
 
 async function main() {
   const { database, ...servidor } = leerConfiguracionBD();
@@ -17,19 +18,19 @@ async function main() {
 
   const connection = await mysql.createConnection({ ...servidor, multipleStatements: true });
 
-  console.log('Conectado a MySQL. Ejecutando schema.sql...');
+  registro.info('db:setup', 'conectado', { base: database });
   await connection.query(
     `CREATE DATABASE IF NOT EXISTS ${mysql.escapeId(database)}
        CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
   );
   await connection.query(`USE ${mysql.escapeId(database)}`);
   await connection.query(sql);
-  console.log(`Base de datos "${database}" creada/actualizada con datos semilla.`);
+  registro.info('db:setup', 'base creada con datos semilla', { base: database });
 
   await connection.end();
 }
 
 main().catch((err) => {
-  console.error('Error al configurar la base de datos:', err.message);
+  registro.error('db:setup', err);
   process.exit(1);
 });
