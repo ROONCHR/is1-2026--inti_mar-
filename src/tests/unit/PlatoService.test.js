@@ -60,3 +60,17 @@ describe('PlatoService.actualizarStock', () => {
     expect(plato.estado_stock).toBe('DISPONIBLE');
   });
 });
+
+describe('PlatoService.actualizarStock: el plato desaparece entre la consulta y el UPDATE', () => {
+  test('ciclo 6: responde 404 y no 500 si el repositorio informa PLATO_NO_ENCONTRADO al actualizar', async () => {
+    const repositorio = {
+      buscarPorId: jest.fn().mockResolvedValue(CEVICHE),
+      actualizarStock: jest.fn().mockRejectedValue(
+        Object.assign(new Error('El plato con id 12 no existe.'), { codigo: 'PLATO_NO_ENCONTRADO' }))
+    };
+    const servicio = new PlatoService(repositorio);
+
+    await expect(servicio.actualizarStock(12, { nueva_cantidad: 5, estado: 'DISPONIBLE' }))
+      .rejects.toMatchObject({ statusCode: 404, codigo: 'PLATO_NO_ENCONTRADO' });
+  });
+});
