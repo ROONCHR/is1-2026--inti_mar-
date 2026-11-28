@@ -1,5 +1,9 @@
 const request = require('supertest');
 const app = require('../src/app');
+const pool = require('../db/connection');
+
+// Cierra el pool al final para que Jest termine sin quedarse colgado.
+afterAll(() => pool.end());
 
 describe('POST /api/pedidos', () => {
 
