@@ -2,7 +2,7 @@ openapi: 3.2.0
 
 info:
   title: API Sistema de Pedidos Cevichería INTIMAR
-  version: 1.0.0
+  version: 1.1.0
   description: |
     API REST para la gestión de comandas presenciales y pedidos virtuales.
     Permite registrar pedidos, consultar platos, validar stock,
@@ -66,6 +66,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        default:
+          description: Error inesperado del servidor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
 
   /platos/{id}:
@@ -96,9 +102,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Plato'
+        '400':
+          description: El identificador no es un entero mayor o igual a 1.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
         '404':
           description: Plato no encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        default:
+          description: Error inesperado del servidor.
           content:
             application/json:
               schema:
@@ -152,6 +170,12 @@ paths:
 
         '404':
           description: Plato no encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        default:
+          description: Error inesperado del servidor.
           content:
             application/json:
               schema:
