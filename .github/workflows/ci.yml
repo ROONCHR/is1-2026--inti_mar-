@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+jobs:
+  build-and-test:
+    name: Construir y probar
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: intimar_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_NAME: intimar_ci
+      PORT: "8080"
+
+    steps:
+      - name: Obtener copia limpia del repositorio
+        uses: actions/checkout@v7
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: src/package-lock.json
+
+      - name: Instalar dependencias (npm ci)
+        working-directory: src
+        run: npm ci
+
+      - name: Declarar paso de construccion
+        run: echo "no build step - Node.js no compila"
+
+      - name: Esperar a que MySQL este listo
+        run: |
+          for i in $(seq 1 30); do
+            if mysqladmin ping -h 127.0.0.1 -P 3306 -uroot -proot --silent; then
+              echo "MySQL listo"
+              exit 0
+            fi
+            echo "Esperando MySQL ($i/30)..."
+            sleep 2
+          done
+          echo "MySQL no respondio a tiempo"
+          exit 1
+
+      - name: Ejecutar suite completa (npm test)
+        working-directory: src
+        run: npm test
+
+      - name: Validar contrato OpenAPI (Redocly CLI, minimal)
+        working-directory: src
+        run: npx --package @redocly/cli@2.86.0 redocly lint "../docs/contratos/openapi 3.2.0.txt" --extends minimal
