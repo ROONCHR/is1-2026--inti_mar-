@@ -52,7 +52,7 @@ jobs:
         run: npm ci
 
       - name: Declarar paso de construccion (Node.js no compila)
-        run: echo "no build step: Node.js"
+        run: echo "no build step - Node.js"
 
       - name: Esperar a que MySQL este listo
         run: |
