@@ -49,7 +49,7 @@ jobs:
 
       - name: Instalar dependencias (npm ci)
         working-directory: src
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Declarar paso de construccion
         run: echo "no build step - Node.js no compila"
@@ -73,4 +73,6 @@ jobs:
 
       - name: Validar contrato OpenAPI (Redocly CLI, minimal)
         working-directory: src
-        run: npx --package @redocly/cli@2.86.0 redocly lint "../docs/contratos/openapi 3.2.0.txt" --extends minimal
+        run: |
+          npm install --no-save --ignore-scripts @redocly/cli@2.86.0
+          ./node_modules/.bin/redocly lint "../docs/contratos/openapi 3.2.0.txt" --extends minimal
