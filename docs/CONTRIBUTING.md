@@ -138,6 +138,8 @@ Desde la Semana 15 el repositorio cuenta con integración continua mediante GitH
 | Análisis estático | El código supera el análisis configurado en SonarQube Cloud | SonarQube Cloud; el revisor comprueba el resultado | Resultado del análisis en SonarQube Cloud |
 | Etiquetas | Etiqueta anotada, con notas y presente en el servidor | Quien integra | `git ls-remote --tags origin` |
 | Dependencias | Versión fijada y las tres preguntas respondidas | El revisor | `package.json` y el pull request |
+| Fallo en el tronco | Si la CI falla en `main`, se prioriza corregir el problema y restaurar el estado verde antes de integrar nuevos cambios | Quien integra el cambio causante y el equipo | Historial de Actions y pull request correctivo |
+| Pruebas inestables | Las pruebas intermitentes se investigan y corrigen; no se omiten ni se eliminan para conseguir que la suite pase | Autor del cambio y revisor | Pull request correctivo |
 ---
 ## 10. Política de pruebas
 
