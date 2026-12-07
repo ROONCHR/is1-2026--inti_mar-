@@ -28,11 +28,12 @@ class PlatoService {
     await this._buscarPlato(id);
 
     try {
-      return await this.platoRepository.actualizarStock(
+      const fila = await this.platoRepository.actualizarStock(
         id,
         datos.nueva_cantidad,
         datos.estado
       );
+      return { ...fila, precio: Number(fila.precio) };
     } catch (err) {
       throw this._traducirNoEncontrado(err);
     }
