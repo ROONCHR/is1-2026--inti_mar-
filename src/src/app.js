@@ -18,6 +18,19 @@ app.use(express.json());
 app.use('/api', platoRoutes);
 app.use('/api', pedidoRoutes);
 
+// D2: express.json() rechaza un cuerpo mal escrito con 'entity.parse.failed'.
+// Se responde 400 con ErrorResponse, como declara el contrato.
+app.use((err, req, res, next) => {
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({
+      codigo: 'JSON_MALFORMADO',
+      mensaje: 'El cuerpo de la petición no es un JSON válido.',
+      timestamp: new Date().toISOString()
+    });
+  }
+  return next(err);
+});
+
 // Arranca el servidor solo si este archivo se ejecuta directamente
 // (evita levantar un puerto real durante las pruebas con supertest).
 if (require.main === module) {
