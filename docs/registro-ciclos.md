@@ -14,6 +14,10 @@ Un ciclo es una prueba que falla primero, el cambio mínimo que la pone en verde
 
 ## Danny Yair Luque
 
+| Fecha | Prueba | Salida roja | Cambio mínimo | Salida verde | PR |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-06 | ciclo 1 (P9, D2): JSON malformado en `POST /pedidos` y `PUT /platos/15` responde 400 con `ErrorResponse` | `must have required property 'codigo'` (también `mensaje` y `timestamp`) | Manejador de errores en `app.js` para `entity.parse.failed` (commit acac4ad) | 70 de 70 pruebas pasan | #107 |
+
 ## Ronald Choquehuanca
 
 ## Stip Corimaya
