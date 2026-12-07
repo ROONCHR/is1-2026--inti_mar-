@@ -22,6 +22,14 @@ Un ciclo es una prueba que falla primero, el cambio mínimo que la pone en verde
 
 ## Stip Corimaya
 
+| Fecha | Prueba | Salida roja | Cambio mínimo | Salida verde | PR |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-07 | ciclo 1: PUT /platos/{id} responde 200 con un cuerpo que cumple el esquema Plato | `/precio: must be number` (precio llegaba como "30.00") | `PlatoService.actualizarStock` aplica `Number` al precio, igual que `obtenerPlato` (commit b3f3996) | 5 de 5 pruebas de contrato pasan; 63 de 63 en la suite completa | #102 |
+| 2026-12-07 | ciclo 2: el cuerpo del 200 trae exactamente las claves declaradas | Mutación local sin commitear: `actualizarStock` devuelve un campo `extra`; `Expected - 0`, `Received + 1`, `"extra"` | Ninguno en el código: la prueba pasaba; la mutación se restauró con `git restore` | 5 de 5 pruebas pasan | #102 |
+| 2026-12-07 | ciclo 3: responde 400 con ErrorResponse ante cantidad negativa y estado fuera del enum | Mutación local sin commitear: `responderError` responde `status(200)`; `Expected: 400`, `Received: 200` | Ninguno en el código: la prueba pasaba; la mutación se restauró con `git restore` | 5 de 5 pruebas pasan | #102 |
+| 2026-12-07 | ciclo 4: responde 400 con ErrorResponse ante un id que no es entero | Misma mutación: `Expected: 400`, `Received: 200` | Ninguno en el código: la prueba pasaba; la mutación se restauró con `git restore` | 5 de 5 pruebas pasan | #102 |
+| 2026-12-07 | ciclo 5: responde 404 con ErrorResponse si el plato no existe (cuerpo válido) | Misma mutación: `Expected: 404`, `Received: 200` | Ninguno en el código: la prueba pasaba; la mutación se restauró con `git restore` | 5 de 5 pruebas pasan | #102 |
+
 ## Oscar Ticona
 
 | Fecha | Prueba | Salida roja | Cambio mínimo | Salida verde | PR |
@@ -30,3 +38,4 @@ Un ciclo es una prueba que falla primero, el cambio mínimo que la pone en verde
 | 2026-12-07 | obtenerPlato 200: no trae propiedades que el esquema Plato no declara | `Expected - 0`, `Received + 1` (clave `extra`) | Mutación local en PlatoController.js línea 23 (campo extra), sin commitear, restaurada con git restore | 5 de 5 pruebas pasan | #108 |
 | 2026-12-07 | obtenerPlato 404: responde 404 con ErrorResponse si el plato no existe | `Expected: 404`, `Received: 410` | Mutación local en PlatoController.js línea 10 (404 a 410), sin commitear, restaurada con git restore | 5 de 5 pruebas pasan | #108 |
 | 2026-12-07 | obtenerPlato 400: responde 400 con ErrorResponse si el id es abc o 0 | `Expected: 400`, `Received: 422` | Mutación local en PlatoController.js línea 10 (400 a 422), sin commitear, restaurada con git restore | 5 de 5 pruebas pasan | #108 |
+
