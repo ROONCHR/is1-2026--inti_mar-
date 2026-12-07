@@ -23,3 +23,10 @@ Un ciclo es una prueba que falla primero, el cambio mínimo que la pone en verde
 ## Stip Corimaya
 
 ## Oscar Ticona
+
+| Fecha | Prueba | Salida roja | Cambio mínimo | Salida verde | PR |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-07 | obtenerPlato 200: responde 200 con un Plato que cumple el esquema | `Expected: 200`, `Received: 201` | Mutación local en PlatoController.js línea 23 (status 201), sin commitear, restaurada con git restore | 5 de 5 pruebas pasan | #108 |
+| 2026-12-07 | obtenerPlato 200: no trae propiedades que el esquema Plato no declara | `Expected - 0`, `Received + 1` (clave `extra`) | Mutación local en PlatoController.js línea 23 (campo extra), sin commitear, restaurada con git restore | 5 de 5 pruebas pasan | #108 |
+| 2026-12-07 | obtenerPlato 404: responde 404 con ErrorResponse si el plato no existe | `Expected: 404`, `Received: 410` | Mutación local en PlatoController.js línea 10 (404 a 410), sin commitear, restaurada con git restore | 5 de 5 pruebas pasan | #108 |
+| 2026-12-07 | obtenerPlato 400: responde 400 con ErrorResponse si el id es abc o 0 | `Expected: 400`, `Received: 422` | Mutación local en PlatoController.js línea 10 (400 a 422), sin commitear, restaurada con git restore | 5 de 5 pruebas pasan | #108 |
