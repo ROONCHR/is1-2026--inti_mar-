@@ -20,6 +20,10 @@ Un ciclo es una prueba que falla primero, el cambio mínimo que la pone en verde
 
 ## Ronald Choquehuanca
 
+| Fecha | Prueba | Salida roja | Cambio mínimo | Salida verde | PR |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-07 | ciclo 1 (P4, crearPedido 400): POST /pedidos responde 400 con `ErrorResponse` ante 5 cuerpos inválidos (`falta canal_origen`, `falta metodo_pago`, `items vacío`, `cantidad 0`, `valor fuera del enum`) | `npx jest tests/contrato --runInBand --runTestsByPath tests/contrato/crearPedido400.contrato.test.js --verbose` (Docker desechable mysql:8.4 + node:22.22.3-alpine3.22, DB `intimar_ci`, `node db/seed.js`): 5/5 fallos, cada caso `expect(res.statusCode).toBe(200)` — Expected: `200`, Received: `400` (línea 64); `Test Suites: 1 failed, 1 total` / `Tests: 5 failed, 5 total` | Se implementó la validación para devolver 400 con `ErrorResponse` (en vez de 500 o NaN) en `crearPedido` | 5/5 pruebas de contrato pasan; 12 suites / 58 PASS en la suite completa | #95 |
+
 ## Stip Corimaya
 
 | Fecha | Prueba | Salida roja | Cambio mínimo | Salida verde | PR |
