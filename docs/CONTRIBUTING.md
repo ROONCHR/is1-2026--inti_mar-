@@ -103,13 +103,15 @@ git push origin v0.3.0-sprint2-cierre
 
 ## 7. Revisión e integración (el tronco sin red)
 
-Desde la Semana 12 la suite unitaria se ejecuta con `npx jest tests/unit` antes de integrar, pero todavía no hay construcción y prueba automatizadas (Semana 15). Los pull requests ya pasan un análisis estático de SonarQube Cloud, que reporta 0,0 % de cobertura sobre el código nuevo, así que no reemplaza al control de comportamiento. Por eso la red del tronco es la revisión y el control de comportamiento. Regla del curso:
+Desde la Semana 15 el repositorio cuenta con integración continua mediante GitHub Actions. El flujo se ejecuta automáticamente al abrir o actualizar un pull request dirigido a `main` y al hacer push a `main`. Instala las dependencias, ejecuta la suite completa y valida el contrato OpenAPI. También se mantiene el análisis estático de SonarQube Cloud. Estas verificaciones automatizadas complementan, pero no reemplazan, la revisión ni el control de comportamiento. Regla del curso:
 
 * Todo cambio entra al tronco por un pull request.
 * El pull request lo aprueba un integrante **distinto del autor**. El autor no aprueba ni integra el suyo. El revisor responde en menos de 24 horas.
-* Antes de integrar se ejecuta el control de comportamiento (sección 2) y **su resultado se anota en el pull request**, antes y después.
+* Antes de integrar se comprueba que las verificaciones de GitHub Actions hayan finalizado correctamente. El resultado se revisa en la pestaña Actions y en los controles del pull request.
+* Antes de integrar se ejecuta también el control de comportamiento (sección 2) y **su resultado se anota en el pull request**, antes y después.
 * El pull request enlaza el elemento del tablero.
 * Los ajustes de GitHub deben lograr tres efectos: que nadie integre al tronco sin pull request; que el pull request necesite la aprobación de otro integrante; y que nadie pueda reescribir ni borrar el historial del tronco.
+* La integración la realiza el revisor que aprobó el pull request, mediante *merge commit* y sin *squash*. Después se elimina la rama de tema.
 
 ---
 
@@ -130,22 +132,30 @@ Desde la Semana 12 la suite unitaria se ejecuta con `npx jest tests/unit` antes 
 |---|---|---|---|
 | Ramas | Ramas abiertas ≤ 5; vida de cada rama integrada ≤ 24 horas; ningún push directo al tronco | Quien integra | Lista de ramas del repositorio y panel de la Semana 4 |
 | Commits | Primera línea ≤ 50 caracteres, en imperativo, con `(#issue)` y cuerpo en los cambios que lo requieren | El revisor | Historial del repositorio |
-| Revisión e integración | Cada pull request integrado tiene un revisor distinto del autor y el control de comportamiento anotado | Quien integra | Cada pull request |
+| Revisión e integración | Cada pull request integrado tiene un revisor distinto del autor, las verificaciones automatizadas pasan y el control de comportamiento está anotado | Quien integra | Cada pull request |
+| Integración continua | El flujo se ejecuta en pull requests dirigidos a `main` y en push a `main`; instala dependencias, ejecuta `npm test` y valida el contrato OpenAPI | GitHub Actions; el revisor comprueba el resultado | Pestaña Actions y controles del pull request |
+| Contrato OpenAPI | El documento OpenAPI supera la validación de Redocly CLI | GitHub Actions; el revisor comprueba el resultado | Salida del paso de validación en Actions |
+| Análisis estático | El código supera el análisis configurado en SonarQube Cloud | SonarQube Cloud; el revisor comprueba el resultado | Resultado del análisis en SonarQube Cloud |
 | Etiquetas | Etiqueta anotada, con notas y presente en el servidor | Quien integra | `git ls-remote --tags origin` |
 | Dependencias | Versión fijada y las tres preguntas respondidas | El revisor | `package.json` y el pull request |
+| Fallo en el tronco | Si la CI falla en `main`, se prioriza corregir el problema y restaurar el estado verde antes de integrar nuevos cambios | Quien integra el cambio causante y el equipo | Historial de Actions y pull request correctivo |
+| Pruebas inestables | Las pruebas intermitentes se investigan y corrigen; no se omiten ni se eliminan para conseguir que la suite pase | Autor del cambio y revisor | Pull request correctivo |
 ---
 ## 10. Política de pruebas
 
 | Elemento | Decisión del equipo | Fuente |
 | --- | --- | --- |
-| Marco, herramienta y orden de la suite | Jest 29.7.0 con su cobertura integrada. Suite unitaria: `npx jest tests/unit` desde `src/`. Cobertura: `npx jest tests/unit --coverage --collectCoverageFrom="src/**/*.js"` | Documentación oficial de Jest |
-| Dónde viven las pruebas | Pruebas unitarias en `src/tests/unit/`, un archivo por módulo (`NombreModulo.test.js`). Las de integración siguen en `src/tests/` | Decisión del equipo |
+| Marco y herramienta | Jest 29.7.0 con cobertura integrada. Suite unitaria: `npx jest tests/unit` desde `src/`. Cobertura: `npx jest tests/unit --coverage --collectCoverageFrom="src/**/*.js"` | Documentación oficial de Jest |
+| Dónde viven las pruebas | Pruebas unitarias en `src/tests/unit/`, un archivo por módulo (`NombreModulo.test.js`). Las pruebas de contrato viven en `src/tests/contrato/`; las pruebas de integración se organizan en sus archivos `.test.js` correspondientes | Decisión del equipo |
 | Pruebas en cada pull request | Todo pull request con lógica nueva del núcleo trae sus pruebas, escritas antes del código y vistas fallar | Regla del curso |
-| Suite antes de integrar | Quien integra ejecuta la suite completa, todas las pruebas pasan y su salida se anota en el pull request | Beck (2002), integración limpia |
+| Suite completa | `npm test` ejecuta la suite completa. Antes de las pruebas se ejecuta `db/seed.js`, que prepara la base de datos con los datos semilla | Decisión del equipo |
+| Ejecución automatizada | GitHub Actions instala las dependencias con `npm ci` desde `src/` y ejecuta `npm test` automáticamente en pull requests dirigidos a `main` y en push a `main`. El entorno de CI utiliza Node.js 22 y un servicio MySQL 8 | Workflow de GitHub Actions |
+| Validación del contrato OpenAPI | GitHub Actions ejecuta Redocly CLI 2.86.0 con `--extends minimal` sobre `docs/contratos/openapi 3.2.0.txt` | Workflow de GitHub Actions |
+| Construcción | No hay un paso de compilación: el proyecto utiliza Node.js y no requiere compilación para ejecutar las pruebas | Decisión del equipo |
+| Pruebas antes de integrar | Todas las pruebas deben pasar. Quien integra comprueba el resultado de GitHub Actions y anota el control de comportamiento en el pull request | Beck (2002), integración limpia |
 | Pruebas comentadas o borradas | Prohibido comentar, saltar o borrar una prueba para que la suite pase | Beck (2002) |
 | Aislamiento | Ninguna prueba unitaria usa la base de datos real: el repositorio se reemplaza con `jest.mock` | Martin (2008), F.I.R.S.T. |
 | Quién lo verifica | El revisor del pull request | Decisión del equipo |
-
 ---
 ## 11. Política de manejo de errores
 
