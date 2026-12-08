@@ -17,6 +17,7 @@ Un ciclo es una prueba que falla primero, el cambio mínimo que la pone en verde
 | Fecha | Prueba | Salida roja | Cambio mínimo | Salida verde | PR |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-06 | ciclo 1 (P9, D2): JSON malformado en `POST /pedidos` y `PUT /platos/15` responde 400 con `ErrorResponse` | `must have required property 'codigo'` (también `mensaje` y `timestamp`) | Manejador de errores en `app.js` para `entity.parse.failed` (commit acac4ad) | 70 de 70 pruebas pasan | #107 |
+| 2026-12-06 | ciclo 2 (P5, D6): `POST /pedidos` responde 409 con `ErrorResponse` si el plato está agotado (plato 20) y si la cantidad supera el stock (plato 12, cantidad 1000) | Mutación local sin commitear: `PedidoService` traduce `PLATO_AGOTADO` a 400; `Expected: 409`, `Received: 400` en los 2 casos | Ninguno en el código: la prueba pasaba; la mutación se restauró con `git restore` | 2 de 2 pruebas pasan (suite completa 60 de 60) | #98 |
 
 ## Ronald Choquehuanca
 
