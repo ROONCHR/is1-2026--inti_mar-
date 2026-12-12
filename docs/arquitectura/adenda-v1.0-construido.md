@@ -3,7 +3,7 @@
 El SAD v1.0 heredado de Diseño de Sistemas (`docs/arquitectura`, PDF) no se
 edita. Esta adenda registra, para la auditoría física de la configuración
 (IEEE Computer Society, 2024, KA 8, § 5.2, p. 8-12), en qué coincide y en qué
-no el diseño con el producto construido, sobre el commit `<commit de corte>`.
+no el diseño con el producto construido, sobre el commit `ef25c764fd54a7544f2110a2944b8ca38551e11f`.
 Lo que falta se declara como desviación en el Producto 2.
 
 ## Contenedores (SAD, 5.2)
@@ -27,7 +27,7 @@ Lo que falta se declara como desviación en el Producto 2.
 | StockService | Repartido: `src/src/domain/reglasStock.js`, `src/src/services/PlatoService.js` y el descuento con `AGOTADO` en `src/src/repositories/PedidoRepository.js` | No coincide: no hay un servicio único | Se documenta la responsabilidad repartida |
 | KitchenGatewayService | No existe | No construido | Desviación (D4) |
 | PagoSimuladoService (Strategy) | No existe: solo se valida `metodo_pago` | No construido | Desviación (D4) |
-| MySQLPedidoRepository, MySQLPlatoRepository | `src/src/repositories/PedidoRepository.js` y `PlatoRepository.js` | Coincide con otro nombre | Se documenta el nombre construido |
+| MySQLPedidoRepository, MySQLPlatoRepository | `src/src/repositories/PedidoRepository.js` y `src/src/repositories/PlatoRepository.js` | Coincide con otro nombre | Se documenta el nombre construido |
 | MySQLUsuarioRepository | No existe | No construido | Fuera del MVP |
 | YapeApiAdapter, ExternalDeliveryAdapter | No existen | No construido | Desviación (D4) y fuera del MVP (RF-008.1) |
 
