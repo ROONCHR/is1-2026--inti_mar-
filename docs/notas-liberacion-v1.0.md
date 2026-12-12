@@ -1,8 +1,8 @@
 # Notas de la liberación v1.0 (Producto 2)
 
-- Etiqueta: `producto-2`, sobre el commit `<commit de corte>`.
-- Imagen: `ghcr.io/roonchr/intimar-api:<commit de corte completo>`
-  (digest `<digest del resumen de publicar>`).
+- Etiqueta: `producto-2`, sobre el commit `ec77622a22611add1e1b06c1c020d15debeb1eff`.
+- Imagen: `ghcr.io/roonchr/intimar-api:ec77622a22611add1e1b06c1c020d15debeb1eff`
+  (digest `sha256:76a89c76b87dd42fd656af8fa5ad27ffecf8531cd9c23cbf8c9f720cc9f3e676`).
 - Contrato: `docs/contratos/openapi 3.2.0.txt`, `info.version` 1.3.0.
 
 ## Nuevas capacidades
@@ -40,8 +40,7 @@
   pantalla de cocina): el MVP es la API.
 - No hay entorno alojado: el entorno de destino es el de verificación que
   el pipeline levanta en cada despliegue (política de entrega).
-- <incidentes abiertos de docs/incidentes.md, o «ninguno al corte»>.
-
+- Incidentes abiertos al corte: ninguno (`docs/incidentes.md`). Revisadas las ejecuciones #48, #50 y #52 del despliegue sobre `main`: 0 incidentes de despliegue. Los 3 intentos en rojo de la #48 fallaron en «Publicar imagen» por permiso de escritura del paquete en GHCR; no llegaron al entorno de destino y no cuentan como incidente. Las #50 y #52 son el ensayo de reversión.
 ## Requisitos de plataforma
 
 - Docker para ejecutar la imagen publicada en GHCR.
