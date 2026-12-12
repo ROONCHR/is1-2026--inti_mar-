@@ -61,7 +61,7 @@ jobs:
       - name: Esperar a que MySQL este listo
         run: |
           for i in $(seq 1 30); do
-            if mysqladmin ping -h 127.0.0.1 -P 3306 -uroot -proot --silent; then
+            if mysqladmin ping -h 127.0.0.1 -P 3306 --silent; then
               echo "MySQL listo"
               exit 0
             fi
@@ -107,7 +107,7 @@ jobs:
           COMMIT: ${{ github.sha }}
         run: |
           set -euo pipefail
-          IMAGEN="ghcr.io/${DUENO,,}/is1-2026--inti_mar-"
+          IMAGEN="ghcr.io/${DUENO,,}/intimar-api"
           echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
           docker build -f src/Dockerfile -t "$IMAGEN:$COMMIT" src
           docker push "$IMAGEN:$COMMIT"
