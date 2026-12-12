@@ -12,18 +12,20 @@ jobs:
   build-and-test:
     name: Construir y probar
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 15
 
     services:
       mysql:
         image: mysql:8.0
         env:
-          MYSQL_ROOT_PASSWORD: root
+          MYSQL_ROOT_PASSWORD: ${{ secrets.CI_DB_PASSWORD }}
           MYSQL_DATABASE: intimar_ci
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=10
@@ -32,13 +34,15 @@ jobs:
       DB_HOST: 127.0.0.1
       DB_PORT: "3306"
       DB_USER: root
-      DB_PASSWORD: root
+      DB_PASSWORD: ${{ secrets.CI_DB_PASSWORD }}
       DB_NAME: intimar_ci
       PORT: "8080"
 
     steps:
       - name: Obtener copia limpia del repositorio
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
       - name: Configurar Node.js 22
         uses: actions/setup-node@v7
@@ -57,7 +61,7 @@ jobs:
       - name: Esperar a que MySQL este listo
         run: |
           for i in $(seq 1 30); do
-            if mysqladmin ping -h 127.0.0.1 -P 3306 -uroot -proot --silent; then
+            if mysqladmin ping -h 127.0.0.1 -P 3306 --silent; then
               echo "MySQL listo"
               exit 0
             fi
@@ -76,3 +80,115 @@ jobs:
         run: |
           npm install --no-save --ignore-scripts @redocly/cli@2.86.0
           ./node_modules/.bin/redocly lint "../docs/contratos/openapi 3.2.0.txt" --extends minimal
+
+  publicar:
+    name: Publicar imagen
+    needs: build-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      imagen: ${{ steps.publicar.outputs.imagen }}
+      digest: ${{ steps.publicar.outputs.digest }}
+    steps:
+      - name: Obtener copia limpia del repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.x.y
+        with:
+          persist-credentials: false
+      - name: Construir una vez y publicar con la etiqueta del commit
+        id: publicar
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+          DUENO: ${{ github.repository_owner }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          IMAGEN="ghcr.io/${DUENO,,}/intimar-api"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker build -f src/Dockerfile -t "$IMAGEN:$COMMIT" src
+          docker push "$IMAGEN:$COMMIT"
+          DIGEST="$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGEN:$COMMIT")"
+          echo "imagen=$IMAGEN:$COMMIT" >> "$GITHUB_OUTPUT"
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Imagen publicada"
+            echo "- Etiqueta (commit): $COMMIT"
+            echo "- Digest: $DIGEST"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  desplegar:
+    name: Desplegar en el entorno de verificación
+    needs: publicar
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    concurrency:
+      group: despliegue-verificacion
+      cancel-in-progress: false
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ secrets.VERIF_DB_ROOT_PASSWORD }}
+          MYSQL_DATABASE: ${{ vars.VERIF_DB_NAME }}
+          MYSQL_USER: ${{ vars.VERIF_DB_USER }}
+          MYSQL_PASSWORD: ${{ secrets.VERIF_DB_PASSWORD }}
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - name: Obtener copia limpia del repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.x.y
+        with:
+          persist-credentials: false
+      - name: Sembrar la base del entorno de verificación
+        env:
+          MYSQL_PWD: ${{ secrets.VERIF_DB_PASSWORD }}
+          BASE: ${{ vars.VERIF_DB_NAME }}
+          USUARIO: ${{ vars.VERIF_DB_USER }}
+        run: mysql -h 127.0.0.1 -u "$USUARIO" "$BASE" < src/db/schema.sql
+      - name: Desplegar la imagen publicada, sin reconstruirla
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+          IMAGEN: ${{ needs.publicar.outputs.imagen }}
+          DIGEST_ESPERADO: ${{ needs.publicar.outputs.digest }}
+          DB_USER: ${{ vars.VERIF_DB_USER }}
+          DB_PASSWORD: ${{ secrets.VERIF_DB_PASSWORD }}
+          DB_NAME: ${{ vars.VERIF_DB_NAME }}
+        run: |
+          set -euo pipefail
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker pull "$IMAGEN"
+          DIGEST_DESPLEGADO="$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGEN")"
+          test "$DIGEST_DESPLEGADO" = "$DIGEST_ESPERADO"
+          docker run -d --name mvp --network host -e DB_HOST=127.0.0.1 -e DB_PORT=3306 -e PORT=8080 -e DB_USER -e DB_PASSWORD -e DB_NAME "$IMAGEN"
+      - name: Prueba de humo sobre la instancia desplegada
+        id: humo
+        run: bash scripts/prueba-de-humo.sh http://127.0.0.1:8080/api src/pedido-prueba.json
+      - name: Dejar constancia del despliegue
+        if: always()
+        env:
+          IMAGEN: ${{ needs.publicar.outputs.imagen }}
+          DIGEST: ${{ needs.publicar.outputs.digest }}
+          RESULTADO: ${{ steps.humo.outcome }}
+        run: |
+          {
+            echo "### Despliegue en el entorno de verificación"
+            echo "- Commit del tronco: $GITHUB_SHA"
+            echo "- Imagen: $IMAGEN"
+            echo "- Digest: $DIGEST"
+            echo "- Prueba de humo: $RESULTADO"
+          } >> "$GITHUB_STEP_SUMMARY"
+          docker logs mvp || true
