@@ -91,6 +91,7 @@ Control de comportamiento: sin cambios.
 | **Notas de la etiqueta** (en el mensaje `-m` o `-F`): capacidades nuevas, problemas conocidos y requisitos de plataforma. | SWEBOK KA 8, § 6.2, p. 8-14 |
 | **Envío al servidor:** la etiqueta se envía con `git push origin <nombre-de-la-etiqueta>` (o `git push origin --follow-tags`). Un `git push` común no la transfiere. | Chacon y Straub (2014), sección 2.6, pp. 58-59 |
 | Una etiqueta que no está en el servidor no cuenta como evidencia. Se comprueba con `git ls-remote --tags origin`. | Regla del curso |
+| **Etiqueta del Producto 2:** `producto-2`, nombre fijado por el curso (protocolo de entrega del producto de unidad), por eso no sigue el esquema `vMAYOR.MENOR.PARCHE`. La crea quien consolida la entrega (Oscar), sobre el commit de corte, con las notas de `docs/notas-liberacion-v1.0.md`. | Regla del curso |
 
 Ejemplo:
 
