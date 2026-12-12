@@ -46,5 +46,5 @@ if (require.main === module) {
   });
   registrarApagadoElegante({ servidor, pool, registro });
 }
-
+// Ensayo de reversión (S16): línea inofensiva; el PR siguiente la deshace.
 module.exports = app;
