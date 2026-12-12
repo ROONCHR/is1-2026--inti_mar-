@@ -12,18 +12,20 @@ jobs:
   build-and-test:
     name: Construir y probar
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 15
 
     services:
       mysql:
         image: mysql:8.0
         env:
-          MYSQL_ROOT_PASSWORD: root
+          MYSQL_ROOT_PASSWORD: ${{ secrets.CI_DB_PASSWORD }}
           MYSQL_DATABASE: intimar_ci
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=10
@@ -32,7 +34,7 @@ jobs:
       DB_HOST: 127.0.0.1
       DB_PORT: "3306"
       DB_USER: root
-      DB_PASSWORD: root
+      DB_PASSWORD: ${{ secrets.CI_DB_PASSWORD }}
       DB_NAME: intimar_ci
       PORT: "8080"
 
