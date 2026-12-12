@@ -40,7 +40,7 @@ Respaldo y recuperación, y acceso al repositorio: [el equipo declara aquí cóm
 7. **Integración:** la hace el revisor que aprobó, con *merge commit* (sin *squash*), y se elimina la rama de tema.
 
 Un elemento está terminado cuando su cambio está integrado al tronco según esta política, no cuando está en una rama. (Propuesta de adición a la Definición de Terminado, regla del curso.)
-
+- Un elemento está terminado cuando el pipeline lo desplegó desde el tronco y la prueba de humo pasó en el entorno de destino.
 ---
 
 ## 4. Política de ramas
@@ -184,5 +184,26 @@ Desde la Semana 15 el repositorio cuenta con integración continua mediante GitH
 | Usuario de la base | Cada integrante usa un usuario propio para la aplicación (`intimar_app`), nunca `root` | Decisión del equipo |
 | Qué se hace si un secreto entra | Se considera expuesto: se cambia en el servicio que lo emitió (`ALTER USER` en MySQL) y se deja constancia en el issue. Borrar el archivo no basta | Guía S14, apartado 3 (regla del secreto expuesto) |
 | Quién lo verifica | El revisor del pull request aplica la prueba de fuego a cada cambio que toca configuración | Decisión del equipo |
+
+---
+## 13. Política de entrega
+
+Extiende la política de integración continua (§ 10); no la reemplaza. Semana 16. Cada fila dice si es regla del curso o decisión del equipo.
+
+| Elemento | Decisión del equipo | Carácter |
+| --- | --- | --- |
+| Entorno de destino y dónde está declarado | Entorno de verificación que el propio flujo levanta en cada despliegue: la imagen publicada y MySQL 8.0 como contenedor de servicio. Se declara en esta política; es una desviación frente a un entorno alojado y se declara también en el Producto 2. | Regla del curso: declararlo. Decide el equipo: el entorno |
+| Evento que despliega | Solo el push a `main`. Un pull request no despliega. No hay ejecución manual (`workflow_dispatch`). | Regla del curso |
+| Trabajos del flujo y su orden | `probar` (Construir y probar), `publicar` y `desplegar`, enlazados con la clave `needs`. | Regla del curso: el orden. Decide el equipo: los nombres |
+| Etiqueta de la imagen | Identificador completo del commit del tronco. Paquete en GHCR: `ghcr.io/roonchr/is1-2026--inti_mar-`. | Regla del curso: la etiqueta. Decide el equipo: el paquete |
+| Secretos que usa el pipeline | `CI_DB_PASSWORD`, `VERIF_DB_ROOT_PASSWORD` y `VERIF_DB_PASSWORD` (secretos del repositorio) y `GITHUB_TOKEN` (automático). Configuración no sensible: variables `VERIF_DB_NAME` y `VERIF_DB_USER`. Nunca se escribe su valor. | Regla del curso: secretos. Decide el equipo: cuántos y cómo se llaman |
+| Permisos del GITHUB_TOKEN por trabajo | `probar`: contents read. `publicar`: contents read y packages write. `desplegar`: contents read y packages read. | Regla del curso: mínimos y por trabajo. Decide el equipo: la lista |
+| Acciones de terceros | En los trabajos nuevos de entrega (`publicar` y `desplegar`), fijadas al SHA completo del commit con la versión en un comentario (`actions/checkout`; Docker se usa por línea de comandos). El trabajo existente `probar` (CI de la Semana 15) mantiene las etiquetas de versión mayor (`actions/checkout@v7` y `actions/setup-node@v7`). | Regla del curso: fijarlas en la entrega. Decide el equipo: la vía y mantener el CI existente |
+| Aprobación previa al despliegue | No hay aprobación de despliegue. El control previo es la revisión del pull request por otro integrante. | Decide el equipo |
+| Concurrencia | Grupo `despliegue-verificacion` con `cancel-in-progress: false`: un push que llega durante un despliegue espera; si llegan varios, la ejecución en espera más reciente reemplaza a la anterior en espera. | Regla del curso: un despliegue a la vez. Decide el equipo: la espera |
+| Comprobaciones de la prueba de humo | `scripts/prueba-de-humo.sh` contra la instancia desplegada: GET /platos/12 responde 200; GET /platos/99999, 404; GET /platos/abc, 400; POST /pedidos con `src/pedido-prueba.json`, 201 con estado RECIBIDO_COCINA. | Regla del curso: sobre la instancia desplegada. Decide el equipo: cuáles |
+| Reversión y quién la ejecuta | Revertir es una nueva ejecución del pipeline: un pull request con `git revert` del cambio causante, revisado por otro integrante, que recorre el flujo completo. Lo dispara quien integra ese PR. El registro del ensayo queda en la ejecución y en el informe. | Regla del curso: nueva ejecución. Decide el equipo: quién |
+| Dónde se anotan los incidentes | `docs/incidentes.md`. El ensayo de reversión no es un incidente. | Regla del curso: debe haber un lugar. Decide el equipo: cuál |
+| Ventana y muestra de las cuatro medidas | Ventana: desde el merge del PR que agregó `desplegar` hasta el corte de la entrega. Muestra: los despliegues del trabajo `desplegar` sobre `main` en esa ventana. El ensayo no cuenta. Rótulo: «(entorno de verificación)». | Regla del curso: ninguna cifra sin ventana ni muestra. Decide el equipo: la ventana |
 
 **Referencias.** Beck, K. (2002). *Test-driven development: By example*. Addison-Wesley. Chacon, S., y Straub, B. (2014). *Pro Git* (2.ª ed.). Apress. Forsgren, N., Humble, J., y Kim, G. (2018). *Accelerate*. IT Revolution Press. IEEE Computer Society. (2024). *SWEBOK Guide v4.0*. Martin, R. C. (2008). *Clean code: A handbook of agile software craftsmanship*. Prentice Hall.
