@@ -174,3 +174,21 @@ jobs:
           DIGEST_DESPLEGADO="$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGEN")"
           test "$DIGEST_DESPLEGADO" = "$DIGEST_ESPERADO"
           docker run -d --name mvp --network host -e DB_HOST=127.0.0.1 -e DB_PORT=3306 -e PORT=8080 -e DB_USER -e DB_PASSWORD -e DB_NAME "$IMAGEN"
+      - name: Prueba de humo sobre la instancia desplegada
+        id: humo
+        run: bash scripts/prueba-de-humo.sh http://127.0.0.1:8080/api src/pedido-prueba.json
+      - name: Dejar constancia del despliegue
+        if: always()
+        env:
+          IMAGEN: ${{ needs.publicar.outputs.imagen }}
+          DIGEST: ${{ needs.publicar.outputs.digest }}
+          RESULTADO: ${{ steps.humo.outcome }}
+        run: |
+          {
+            echo "### Despliegue en el entorno de verificación"
+            echo "- Commit del tronco: $GITHUB_SHA"
+            echo "- Imagen: $IMAGEN"
+            echo "- Digest: $DIGEST"
+            echo "- Prueba de humo: $RESULTADO"
+          } >> "$GITHUB_STEP_SUMMARY"
+          docker logs mvp || true
