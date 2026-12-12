@@ -80,3 +80,42 @@ jobs:
         run: |
           npm install --no-save --ignore-scripts @redocly/cli@2.86.0
           ./node_modules/.bin/redocly lint "../docs/contratos/openapi 3.2.0.txt" --extends minimal
+
+  publicar:
+    name: Publicar imagen
+    needs: build-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      imagen: ${{ steps.publicar.outputs.imagen }}
+      digest: ${{ steps.publicar.outputs.digest }}
+    steps:
+      - name: Obtener copia limpia del repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.x.y
+        with:
+          persist-credentials: false
+      - name: Construir una vez y publicar con la etiqueta del commit
+        id: publicar
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+          DUENO: ${{ github.repository_owner }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          IMAGEN="ghcr.io/${DUENO,,}/is1-2026--inti_mar-"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker build -f src/Dockerfile -t "$IMAGEN:$COMMIT" src
+          docker push "$IMAGEN:$COMMIT"
+          DIGEST="$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGEN:$COMMIT")"
+          echo "imagen=$IMAGEN:$COMMIT" >> "$GITHUB_OUTPUT"
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Imagen publicada"
+            echo "- Etiqueta (commit): $COMMIT"
+            echo "- Digest: $DIGEST"
+          } >> "$GITHUB_STEP_SUMMARY"
