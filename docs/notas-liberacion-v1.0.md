@@ -1,8 +1,8 @@
 # Notas de la liberación v1.0 (Producto 2)
 
-- Etiqueta: `producto-2`, sobre el commit `ec77622a22611add1e1b06c1c020d15debeb1eff`.
-- Imagen: `ghcr.io/roonchr/intimar-api:ec77622a22611add1e1b06c1c020d15debeb1eff`
-  (digest `sha256:76a89c76b87dd42fd656af8fa5ad27ffecf8531cd9c23cbf8c9f720cc9f3e676`).
+- Etiqueta: `producto-2`, sobre el commit `ef25c764fd54a7544f2110a2944b8ca38551e11f`.
+- Imagen: `ghcr.io/roonchr/intimar-api:ef25c764fd54a7544f2110a2944b8ca38551e11f`
+  (digest `sha256:10dee65442550114a4a70519bda32e1409301336feb348fedb1dbbcb8cd6560a`).
 - Contrato: `docs/contratos/openapi 3.2.0.txt`, `info.version` 1.3.0.
 
 ## Nuevas capacidades
