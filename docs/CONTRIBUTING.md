@@ -40,7 +40,7 @@ Respaldo y recuperación, y acceso al repositorio: [el equipo declara aquí cóm
 7. **Integración:** la hace el revisor que aprobó, con *merge commit* (sin *squash*), y se elimina la rama de tema.
 
 Un elemento está terminado cuando su cambio está integrado al tronco según esta política, no cuando está en una rama. (Propuesta de adición a la Definición de Terminado, regla del curso.)
-
+- Un elemento está terminado cuando el pipeline lo desplegó desde el tronco y la prueba de humo pasó en el entorno de destino.
 ---
 
 ## 4. Política de ramas
