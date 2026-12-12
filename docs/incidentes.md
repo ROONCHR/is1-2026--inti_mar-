@@ -31,4 +31,6 @@ Society, 2024, KA 6, § 4.1, p. 6-11).
 | N.º | Detectado | Cómo se detectó (ejecución) | Qué cambió (PR, commit, imagen) | Impacto | Restaurado (ejecución con humo en verde) | Minutos hasta restaurar | Causa | Acción para que no se repita | Registró |
 |---|---|---|---|---|---|---|---|---|---|
 
-Sin incidentes registrados al 2026-12-11.
+Revisadas 3 ejecuciones del trabajo desplegar sobre main (#48, #50 y #52), desde el merge del PR #134 (2026-12-12 01:23) hasta el merge del PR #137 (2026-12-12 13:51): 0 incidentes de despliegue. Las ejecuciones #50 y #52 son el ensayo de reversión y no se cuentan.
+
+Constancia: los intentos 1 a 3 de la ejecución #48 fallaron en «Publicar imagen» (01:24, 07:59 y 08:02) con «error from registry: permission_denied: write_package», porque el CI no tenía permiso de escritura sobre el paquete en GHCR. «Desplegar» no corrió y ningún cambio llegó al entorno de destino. Ronald concedió el permiso y el intento 4 desplegó en verde a las 08:09, con la prueba de humo en success. No se cuenta como incidente.
